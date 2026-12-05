@@ -4,11 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Appointment;
 use App\Models\BloodDrive;
+use App\Models\User;
+use App\Support\Booker;
 use App\Support\Eligibility;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class AppointmentController extends Controller
@@ -40,7 +40,7 @@ class AppointmentController extends Controller
     /**
      * Book a slot at a blood drive.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, Booker $booker): RedirectResponse
     {
         $donor = $this->donor($request);
 
@@ -48,37 +48,7 @@ class AppointmentController extends Controller
             'blood_drive_id' => ['required', 'integer', 'exists:blood_drives,id'],
         ]);
 
-        try {
-            // The transaction + lockForUpdate make people booking the last slot at the
-            // same moment wait for each other, so a drive can never be overbooked.
-            $result = DB::transaction(function () use ($donor, $data): BloodDrive|string {
-                $drive = BloodDrive::lockForUpdate()->findOrFail($data['blood_drive_id']);
-
-                if ($drive->status !== 'upcoming' || $drive->drive_date->lt(today())) {
-                    return __('This blood drive is no longer open for booking.');
-                }
-
-                $eligibility = Eligibility::check($donor, $drive->drive_date);
-                if ($eligibility->eligible !== true) {
-                    return $eligibility->reason;
-                }
-
-                if ($donor->appointments()->active()->where('blood_drive_id', $drive->id)->exists()) {
-                    return __('You already booked this blood drive.');
-                }
-
-                if ($drive->slotsLeft() <= 0) {
-                    return __('This blood drive is fully booked.');
-                }
-
-                Appointment::create(['donor_id' => $donor->id, 'blood_drive_id' => $drive->id]);
-
-                return $drive;
-            });
-        } catch (UniqueConstraintViolationException) {
-            // The database's own safety net caught a double booking that slipped through.
-            $result = __('You already booked this blood drive.');
-        }
+        $result = $booker->book($donor, $data['blood_drive_id']);
 
         if (is_string($result)) {
             return back()->withErrors(['booking' => $result]);
@@ -91,12 +61,59 @@ class AppointmentController extends Controller
     }
 
     /**
+     * Cancel one of the donor's own bookings. The slot is free again straight away.
+     */
+    public function cancel(Request $request, Appointment $appointment): RedirectResponse
+    {
+        $this->ownAppointment($request, $appointment);
+
+        if (! $appointment->isChangeable()) {
+            return back()->withErrors(['booking' => __('This appointment can no longer be changed.')]);
+        }
+
+        $appointment->update(['status' => 'cancelled']);
+
+        return redirect()->route('appointments.index')->with('status', __('Appointment cancelled.'));
+    }
+
+    /**
+     * Move one of the donor's own bookings to a different drive.
+     */
+    public function reschedule(Request $request, Appointment $appointment, Booker $booker): RedirectResponse
+    {
+        $this->ownAppointment($request, $appointment);
+
+        $data = $request->validate([
+            'blood_drive_id' => ['required', 'integer', 'exists:blood_drives,id'],
+        ]);
+
+        $result = $booker->reschedule($appointment, $data['blood_drive_id']);
+
+        if (is_string($result)) {
+            return back()->withErrors(['booking' => $result]);
+        }
+
+        return redirect()->route('appointments.index')->with('status', __('Moved to :title on :date.', [
+            'title' => $result->title,
+            'date' => $result->drive_date->format('M j, Y'),
+        ]));
+    }
+
+    /**
      * Only donors book appointments; admins run the clinic.
      */
-    private function donor(Request $request)
+    private function donor(Request $request): User
     {
         abort_if($request->user()->isAdmin(), 403);
 
         return $request->user();
+    }
+
+    /**
+     * Donors may only touch their own bookings. Anyone else's looks like "not found".
+     */
+    private function ownAppointment(Request $request, Appointment $appointment): void
+    {
+        abort_unless($this->donor($request)->id === $appointment->donor_id, 404);
     }
 }
