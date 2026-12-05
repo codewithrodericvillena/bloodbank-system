@@ -21,6 +21,10 @@
                 <div class="rounded-md bg-green-50 px-4 py-3 text-sm text-green-800">{{ session('status') }}</div>
             @endif
 
+            @if ($errors->has('status'))
+                <div class="rounded-md bg-red-50 px-4 py-3 text-sm text-red-800">{{ $errors->first('status') }}</div>
+            @endif
+
             <!-- Stock per blood type -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 @foreach ($stock as $type => $info)
@@ -35,7 +39,7 @@
             </div>
 
             <!-- Add unit -->
-            <details class="bg-white shadow-sm sm:rounded-lg p-6" {{ $errors->any() ? 'open' : '' }}>
+            <details class="bg-white shadow-sm sm:rounded-lg p-6" {{ $errors->hasAny(['donor_id', 'blood_type', 'units_available', 'collection_date', 'notes']) ? 'open' : '' }}>
                 <summary class="cursor-pointer text-lg font-medium text-gray-900">{{ __('Add blood unit') }}</summary>
 
                 <form method="POST" action="{{ route('admin.inventory.store') }}" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -126,6 +130,7 @@
                             <th class="px-4 py-3">{{ __('Collected') }}</th>
                             <th class="px-4 py-3">{{ __('Expires') }}</th>
                             <th class="px-4 py-3">{{ __('Status') }}</th>
+                            <th class="px-4 py-3">{{ __('Actions') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 text-gray-700">
@@ -147,10 +152,28 @@
                                     @endif
                                 </td>
                                 <td class="px-4 py-3">{{ ucfirst($unit->status) }}</td>
+                                <td class="px-4 py-3">
+                                    <div class="flex flex-wrap gap-2">
+                                        @forelse ($unit->allowedStatuses() as $next)
+                                            <form method="POST" action="{{ route('admin.inventory.status', $unit) }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="hidden" name="status" value="{{ $next }}">
+                                                <button type="submit"
+                                                        class="rounded border px-2 py-1 text-xs {{ $next === 'discarded' ? 'border-red-300 text-red-700 hover:bg-red-50' : 'border-gray-300 text-gray-700 hover:bg-gray-50' }}"
+                                                        @if ($next === 'discarded') onclick="return confirm('{{ __('Discard this blood unit? This cannot be undone.') }}')" @endif>
+                                                    {{ ['available' => __('Release'), 'reserved' => __('Reserve'), 'used' => __('Mark used'), 'discarded' => __('Discard')][$next] }}
+                                                </button>
+                                            </form>
+                                        @empty
+                                            <span class="text-gray-400">—</span>
+                                        @endforelse
+                                    </div>
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-4 py-8 text-center text-gray-500">{{ __('No blood units found.') }}</td>
+                                <td colspan="7"class="px-4 py-8 text-center text-gray-500">{{ __('No blood units found.') }}</td>
                             </tr>
                         @endforelse
                     </tbody>
