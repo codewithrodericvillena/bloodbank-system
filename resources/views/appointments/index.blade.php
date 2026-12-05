@@ -32,7 +32,9 @@
 
                 <div class="mt-4 divide-y divide-gray-100">
                     @forelse ($drives as $drive)
-                        @php($check = $eligibility[$drive->id])
+                        @php
+                            $check = $eligibility[$drive->id];
+                        @endphp
                         <div class="py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                             <div>
                                 <p class="font-medium text-gray-900">{{ $drive->title }}</p>
@@ -78,7 +80,8 @@
                                 <th class="py-2 pe-4">{{ __('Date') }}</th>
                                 <th class="py-2 pe-4">{{ __('Time') }}</th>
                                 <th class="py-2 pe-4">{{ __('Location') }}</th>
-                                <th class="py-2">{{ __('Status') }}</th>
+                                <th class="py-2 pe-4">{{ __('Status') }}</th>
+                                <th class="py-2">{{ __('Actions') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 text-gray-700">
@@ -88,13 +91,52 @@
                                     <td class="py-3 pe-4 whitespace-nowrap">{{ $appointment->drive->drive_date->format('M j, Y') }}</td>
                                     <td class="py-3 pe-4 whitespace-nowrap">{{ $appointment->drive->timeRange() }}</td>
                                     <td class="py-3 pe-4">{{ $appointment->drive->location }}</td>
-                                    <td class="py-3">
+                                    <td class="py-3 pe-4">
                                         <span class="inline-block rounded-full px-2 py-0.5 text-xs font-semibold {{ $badge[$appointment->status] }}">{{ ucfirst(str_replace('_', ' ', $appointment->status)) }}</span>
+                                    </td>
+                                    <td class="py-3">
+                                        @if ($appointment->isChangeable())
+                                            @php
+                                                // Only drives this donor could really move to: open, with a free slot,
+                                                // not already booked, and eligible on that date.
+                                                $moveTo = $drives->filter(fn ($drive) => $drive->id !== $appointment->blood_drive_id
+                                                    && $drive->slotsLeft() > 0
+                                                    && ! in_array($drive->id, $bookedDriveIds, true)
+                                                    && $eligibility[$drive->id]->eligible === true);
+                                            @endphp
+
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <form method="POST" action="{{ route('appointments.cancel', $appointment) }}">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <button type="submit"
+                                                            class="rounded border border-red-300 px-2 py-1 text-xs text-red-700 hover:bg-red-50"
+                                                            data-confirm="{{ __('Cancel this appointment?') }}">
+                                                        {{ __('Cancel') }}
+                                                    </button>
+                                                </form>
+
+                                                @if ($moveTo->isNotEmpty())
+                                                    <form method="POST" action="{{ route('appointments.reschedule', $appointment) }}" class="flex items-center gap-1">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <select name="blood_drive_id" aria-label="{{ __('Move to another drive') }}" class="rounded-md border-gray-300 py-1 text-xs shadow-sm">
+                                                            @foreach ($moveTo as $drive)
+                                                                <option value="{{ $drive->id }}">{{ $drive->drive_date->format('M j') }} · {{ $drive->title }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                        <button type="submit" class="rounded border border-gray-300 px-2 py-1 text-xs text-gray-700 hover:bg-gray-50">{{ __('Reschedule') }}</button>
+                                                    </form>
+                                                @endif
+                                            </div>
+                                        @else
+                                            <span class="text-gray-400">—</span>
+                                        @endif
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="py-6 text-center text-gray-500">{{ __('You have no appointments yet.') }}</td>
+                                    <td colspan="6"class="py-6 text-center text-gray-500">{{ __('You have no appointments yet.') }}</td>
                                 </tr>
                             @endforelse
                         </tbody>

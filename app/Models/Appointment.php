@@ -42,6 +42,16 @@ class Appointment extends Model
     }
 
     /**
+     * Whether the donor can still cancel or move this booking:
+     * it must still hold a slot and its drive must not be in the past.
+     */
+    public function isChangeable(): bool
+    {
+        return in_array($this->status, self::ACTIVE_STATUSES, true)
+            && $this->drive->drive_date->gte(today());
+    }
+
+    /**
      * The donor who booked.
      *
      * @return BelongsTo<User, $this>
