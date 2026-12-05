@@ -1,7 +1,9 @@
 <?php
 
+use App\Models\Appointment;
 use App\Models\BloodDrive;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     $this->admin = User::factory()->admin()->create();
@@ -164,4 +166,111 @@ test('the admin dashboard links to the drives', function () {
     $this->actingAs($this->admin)->get('/admin')
         ->assertSee('Blood Drives')
         ->assertSee('2 upcoming');
+});
+
+// ------------------------------------------- cancelling a drive cancels its bookings
+
+function cancelDrive(User $admin, BloodDrive $drive)
+{
+    return test()->actingAs($admin)->patch("/admin/drives/{$drive->id}/status", ['status' => 'cancelled']);
+}
+
+test('cancelling a drive cancels its active bookings only', function () {
+    $drive = BloodDrive::factory()->create();
+    $other = BloodDrive::factory()->create();
+
+    $pending = Appointment::factory()->for($drive, 'drive')->create(['status' => 'pending']);
+    $confirmed = Appointment::factory()->for($drive, 'drive')->create(['status' => 'confirmed']);
+    $completed = Appointment::factory()->for($drive, 'drive')->create(['status' => 'completed']);
+    $noShow = Appointment::factory()->for($drive, 'drive')->create(['status' => 'no_show']);
+    $elsewhere = Appointment::factory()->for($other, 'drive')->create(['status' => 'pending']);
+
+    cancelDrive($this->admin, $drive)->assertSessionHasNoErrors();
+
+    expect($drive->refresh()->status)->toBe('cancelled')
+        ->and($pending->refresh()->status)->toBe('cancelled')
+        ->and($confirmed->refresh()->status)->toBe('cancelled')
+        ->and($completed->refresh()->status)->toBe('completed')
+        ->and($noShow->refresh()->status)->toBe('no_show')
+        ->and($elsewhere->refresh()->status)->toBe('pending');
+});
+
+test('the admin is told how many bookings were cancelled', function () {
+    $drive = BloodDrive::factory()->create();
+    Appointment::factory()->for($drive, 'drive')->count(3)->create();
+
+    cancelDrive($this->admin, $drive)->assertSessionHas('status', 'Drive marked as cancelled. 3 bookings were cancelled.');
+});
+
+test('the message uses the singular for one booking and stays short for none', function () {
+    $one = BloodDrive::factory()->create();
+    Appointment::factory()->for($one, 'drive')->create();
+    $none = BloodDrive::factory()->create();
+
+    cancelDrive($this->admin, $one)->assertSessionHas('status', 'Drive marked as cancelled. 1 booking was cancelled.');
+    cancelDrive($this->admin, $none)->assertSessionHas('status', 'Drive marked as cancelled.');
+});
+
+test('starting or completing a drive leaves its bookings alone', function (string $next) {
+    $drive = BloodDrive::factory()->create();
+    $booking = Appointment::factory()->for($drive, 'drive')->create(['status' => 'confirmed']);
+
+    $this->actingAs($this->admin)->patch("/admin/drives/{$drive->id}/status", ['status' => $next])->assertSessionHasNoErrors();
+
+    expect($booking->refresh()->status)->toBe('confirmed');
+})->with(['ongoing', 'completed']);
+
+test('a failure while cancelling bookings leaves the drive untouched', function () {
+    $drive = BloodDrive::factory()->create();
+    $booking = Appointment::factory()->for($drive, 'drive')->create();
+
+    DB::beforeExecuting(function (string $query) {
+        if (preg_match('/^update\s+[`"]?appointments/i', $query)) {
+            throw new RuntimeException('boom');
+        }
+    });
+
+    $this->withoutExceptionHandling();
+
+    expect(fn () => cancelDrive($this->admin, $drive))->toThrow(RuntimeException::class);
+
+    expect($drive->refresh()->status)->toBe('upcoming')
+        ->and($booking->refresh()->status)->toBe('pending');
+});
+
+test('a donor sees that the booking was cancelled by the clinic', function () {
+    $donor = User::factory()->create();
+    $drive = BloodDrive::factory()->create(['title' => 'Called Off Drive']);
+    Appointment::factory()->for($donor, 'donor')->for($drive, 'drive')->create();
+
+    cancelDrive($this->admin, $drive);
+
+    $this->actingAs($donor)->get('/appointments')
+        ->assertSee('Cancelled')
+        ->assertSee('This blood drive was cancelled by the clinic.');
+
+    $this->actingAs($donor)->get('/dashboard')->assertDontSee('Called Off Drive');
+});
+
+test('the drives page shows how many slots are booked', function () {
+    $drive = BloodDrive::factory()->create(['slots_available' => 10]);
+    Appointment::factory()->for($drive, 'drive')->count(4)->create();
+    Appointment::factory()->for($drive, 'drive')->create(['status' => 'cancelled']);
+
+    $this->actingAs($this->admin)->get('/admin/drives')->assertSee('4 of 10 booked');
+});
+
+test('the cancel confirmation warns about booked donors', function () {
+    $busy = BloodDrive::factory()->create(['title' => 'Busy Drive']);
+    Appointment::factory()->for($busy, 'drive')->count(2)->create();
+
+    $this->actingAs($this->admin)->get('/admin/drives')
+        ->assertSee('data-confirm="Cancel this blood drive? 2 booked donors will be cancelled too.', false);
+});
+
+test('the cancel confirmation is plain when nobody has booked', function () {
+    BloodDrive::factory()->create();
+
+    $this->actingAs($this->admin)->get('/admin/drives')
+        ->assertSee('data-confirm="Cancel this blood drive? This cannot be undone."', false);
 });

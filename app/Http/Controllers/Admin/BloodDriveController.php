@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BloodDrive;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -17,6 +18,7 @@ class BloodDriveController extends Controller
     public function index(): View
     {
         $drives = BloodDrive::query()
+            ->withSlotCount()
             ->orderByRaw("CASE status WHEN 'upcoming' THEN 0 WHEN 'ongoing' THEN 1 ELSE 2 END")
             ->orderBy('drive_date')
             ->paginate(15);
@@ -67,9 +69,25 @@ class BloodDriveController extends Controller
             ]);
         }
 
-        $drive->update(['status' => $data['status']]);
+        // Both changes happen together or not at all: a cancelled drive must never
+        // leave donors "booked" for an event that is not taking place.
+        $cancelledBookings = DB::transaction(function () use ($drive, $data): int {
+            $drive->update(['status' => $data['status']]);
 
-        return back()->with('status', __('Drive marked as :status.', ['status' => $data['status']]));
+            if ($data['status'] !== 'cancelled') {
+                return 0;
+            }
+
+            return $drive->appointments()->active()->update(['status' => 'cancelled']);
+        });
+
+        $message = __('Drive marked as :status.', ['status' => $data['status']]);
+
+        if ($cancelledBookings > 0) {
+            $message .= ' '.trans_choice(':count booking was cancelled.|:count bookings were cancelled.', $cancelledBookings);
+        }
+
+        return back()->with('status', $message);
     }
 
     /**

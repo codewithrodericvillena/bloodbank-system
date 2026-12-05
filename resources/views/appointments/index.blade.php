@@ -93,6 +93,9 @@
                                     <td class="py-3 pe-4">{{ $appointment->drive->location }}</td>
                                     <td class="py-3 pe-4">
                                         <span class="inline-block rounded-full px-2 py-0.5 text-xs font-semibold {{ $badge[$appointment->status] }}">{{ ucfirst(str_replace('_', ' ', $appointment->status)) }}</span>
+                                        @if ($appointment->drive->status === 'cancelled')
+                                            <span class="block mt-1 text-xs text-red-600">{{ __('This blood drive was cancelled by the clinic.') }}</span>
+                                        @endif
                                     </td>
                                     <td class="py-3">
                                         @if ($appointment->isChangeable())
