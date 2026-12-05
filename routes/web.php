@@ -44,6 +44,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     Route::get('/requests', [BloodRequestController::class, 'index'])->name('requests.index');
     Route::post('/requests', [BloodRequestController::class, 'store'])->name('requests.store');
+    Route::get('/requests/{bloodRequest}/donors', [BloodRequestController::class, 'donors'])->name('requests.donors');
     Route::patch('/requests/{bloodRequest}/status', [BloodRequestController::class, 'updateStatus'])->name('requests.status');
 
     Route::get('/donations/create', [AdminDonationController::class, 'create'])->name('donations.create');
