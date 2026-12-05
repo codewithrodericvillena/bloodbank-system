@@ -23,6 +23,9 @@
                         <x-nav-link :href="route('appointments.index')" :active="request()->routeIs('appointments.*')">
                             {{ __('Appointments') }}
                         </x-nav-link>
+                        <x-nav-link :href="route('history')" :active="request()->routeIs('history')">
+                            {{ __('History') }}
+                        </x-nav-link>
                     @endif
                 </div>
             </div>
@@ -86,6 +89,9 @@
             @else
                 <x-responsive-nav-link :href="route('appointments.index')" :active="request()->routeIs('appointments.*')">
                     {{ __('Appointments') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('history')" :active="request()->routeIs('history')">
+                    {{ __('History') }}
                 </x-responsive-nav-link>
             @endif
         </div>
