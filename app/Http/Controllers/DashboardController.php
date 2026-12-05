@@ -35,7 +35,7 @@ class DashboardController extends Controller
             'donor' => $donor,
             'eligibility' => $donor->eligibility(),
             'missing' => $missing,
-            'drives' => BloodDrive::upcoming()->orderBy('drive_date')->orderBy('start_time')->limit(5)->get(),
+            'drives' => BloodDrive::upcoming()->withSlotCount()->orderBy('drive_date')->orderBy('start_time')->limit(5)->get(),
         ]);
     }
 }

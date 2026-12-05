@@ -48,6 +48,16 @@ class User extends Authenticatable
     }
 
     /**
+     * Blood drive bookings this donor has made.
+     *
+     * @return HasMany<Appointment, $this>
+     */
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(Appointment::class, 'donor_id');
+    }
+
+    /**
      * Whether this donor can give blood today, and why not if they can't.
      */
     public function eligibility(): Eligibility
