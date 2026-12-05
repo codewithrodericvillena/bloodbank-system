@@ -27,6 +27,14 @@
                             <span class="text-sm text-gray-500">{{ __(':count upcoming', ['count' => \App\Models\BloodDrive::where('status', 'upcoming')->count()]) }}</span>
                         </a>
 
+                        <a href="{{ route('admin.requests.index', ['status' => 'open']) }}" class="inline-flex items-center gap-2 rounded-md border border-gray-200 px-4 py-3 hover:bg-gray-50">
+                            <span class="font-medium">{{ __('Blood Requests') }}</span>
+                            <span class="text-sm text-gray-500">{{ __(':count open', ['count' => \App\Models\BloodRequest::open()->count()]) }}</span>
+                            @if (($critical = \App\Models\BloodRequest::open()->where('urgency', 'critical')->count()) > 0)
+                                <span class="rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">{{ __(':count critical', ['count' => $critical]) }}</span>
+                            @endif
+                        </a>
+
                         <a href="{{ route('admin.appointments.index', ['status' => 'pending']) }}" class="inline-flex items-center gap-2 rounded-md border border-gray-200 px-4 py-3 hover:bg-gray-50">
                             <span class="font-medium">{{ __('Appointments') }}</span>
                             <span class="text-sm text-gray-500">{{ __(':count pending', ['count' => \App\Models\Appointment::where('status', 'pending')->count()]) }}</span>

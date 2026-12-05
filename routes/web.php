@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AppointmentController as AdminAppointmentController;
 use App\Http\Controllers\Admin\BloodDriveController;
+use App\Http\Controllers\Admin\BloodRequestController;
 use App\Http\Controllers\Admin\DonationController as AdminDonationController;
 use App\Http\Controllers\Admin\DonorController;
 use App\Http\Controllers\Admin\InventoryController;
@@ -40,6 +41,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
     Route::post('/inventory', [InventoryController::class, 'store'])->name('inventory.store');
     Route::patch('/inventory/{unit}/status', [InventoryController::class, 'updateStatus'])->name('inventory.status');
+
+    Route::get('/requests', [BloodRequestController::class, 'index'])->name('requests.index');
+    Route::post('/requests', [BloodRequestController::class, 'store'])->name('requests.store');
+    Route::patch('/requests/{bloodRequest}/status', [BloodRequestController::class, 'updateStatus'])->name('requests.status');
 
     Route::get('/donations/create', [AdminDonationController::class, 'create'])->name('donations.create');
     Route::post('/donations', [AdminDonationController::class, 'store'])->name('donations.store');
