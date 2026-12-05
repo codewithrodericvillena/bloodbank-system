@@ -10,12 +10,18 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'contact_number', 'date_of_birth', 'gender', 'blood_type', 'weight_kg', 'address', 'recent_travel', 'travel_details', 'on_medication', 'medication_details', 'recent_tattoo_or_piercing', 'is_pregnant', 'chronic_conditions', ])]
+#[Fillable(['name', 'email', 'password', 'contact_number', 'date_of_birth', 'gender', 'blood_type', 'weight_kg', 'address', 'recent_travel', 'travel_details', 'on_medication', 'medication_details', 'recent_tattoo_or_piercing', 'is_pregnant', 'chronic_conditions'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    /** Allowed values of the `blood_type` column. */
+    public const BLOOD_TYPES = ['Unknown', 'O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
+
+    /** Allowed values of the `gender` column. */
+    public const GENDERS = ['Male', 'Female', 'Prefer not to say'];
 
     /**
      * Get the attributes that should be cast.

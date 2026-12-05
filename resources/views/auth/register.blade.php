@@ -35,7 +35,7 @@
             <x-input-label for="gender" :value="__('Gender')" />
             <select id="gender" name="gender" class="block mt-1 w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
                 <option value="">-- Select --</option>
-                @foreach (['Male', 'Female', 'Prefer not to say'] as $gender)
+                @foreach (\App\Models\User::GENDERS as $gender)
                     <option value="{{ $gender }}" @selected(old('gender') === $gender)>{{ $gender }}</option>
                 @endforeach
             </select>
@@ -46,7 +46,7 @@
         <div class="mt-4">
             <x-input-label for="blood_type" :value="__('Blood Type')" />
             <select id="blood_type" name="blood_type" required class="block mt-1 w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
-                @foreach (['Unknown', 'O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'] as $type)
+                @foreach (\App\Models\User::BLOOD_TYPES as $type)
                     <option value="{{ $type }}" @selected(old('blood_type', 'Unknown') === $type)>{{ $type }}</option>
                 @endforeach
             </select>
