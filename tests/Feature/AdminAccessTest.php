@@ -34,8 +34,8 @@ test('donors land on their dashboard after login', function () {
 });
 
 test('only admins see the admin link in the navigation', function () {
-    $this->actingAs(User::factory()->create())->get('/dashboard')->assertDontSee(route('admin.dashboard'));
-    $this->actingAs(User::factory()->admin()->create())->get('/dashboard')->assertSee(route('admin.dashboard'));
+    $this->actingAs(User::factory()->create())->get('/profile')->assertDontSee(route('admin.dashboard'));
+    $this->actingAs(User::factory()->admin()->create())->get('/profile')->assertSee(route('admin.dashboard'));
 });
 
 test('the seeder creates the admin account from config', function () {

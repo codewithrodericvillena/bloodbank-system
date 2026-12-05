@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Database\Factories\BloodDriveFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -35,6 +37,17 @@ class BloodDrive extends Model
         'status' => 'upcoming',
         'slots_available' => 50,
     ];
+
+    /**
+     * Drives donors can still look forward to: not started, not cancelled, not in the past.
+     *
+     * @param  Builder<BloodDrive>  $query
+     */
+    #[Scope]
+    protected function upcoming(Builder $query): void
+    {
+        $query->where('status', 'upcoming')->whereDate('drive_date', '>=', today());
+    }
 
     /**
      * The admin who created this drive.

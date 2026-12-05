@@ -30,6 +30,20 @@ final readonly class Eligibility
         public array $notes = [],
     ) {}
 
+    /**
+     * Whole days left until the donor may donate again (null when no waiting period applies).
+     */
+    public function daysUntilEligible(?CarbonInterface $today = null): ?int
+    {
+        if ($this->nextEligibleDate === null) {
+            return null;
+        }
+
+        $today = ($today ?? today())->copy()->startOfDay();
+
+        return max(0, (int) $today->diffInDays($this->nextEligibleDate, false));
+    }
+
     public static function check(User $donor, ?CarbonInterface $today = null): self
     {
         $today = ($today ?? today())->copy()->startOfDay();
