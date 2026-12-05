@@ -143,9 +143,11 @@
                                 <td class="px-4 py-3 whitespace-nowrap">{{ $unit->collection_date->format('M j, Y') }}</td>
                                 <td class="px-4 py-3 whitespace-nowrap">
                                     {{ $unit->expiration_date->format('M j, Y') }}
-                                    @if ($unit->status === 'available')
+                                    @if (in_array($unit->status, ['available', 'reserved'], true))
                                         @if ($days < 0)
                                             <span class="ms-1 text-xs text-red-600">({{ __('expired') }})</span>
+                                        @elseif ($days === 0)
+                                            <span class="ms-1 text-xs text-amber-600">({{ __('expires today') }})</span>
                                         @elseif ($days <= 7)
                                             <span class="ms-1 text-xs text-amber-600">({{ trans_choice(':count day left|:count days left', $days) }})</span>
                                         @endif
@@ -161,7 +163,7 @@
                                                 <input type="hidden" name="status" value="{{ $next }}">
                                                 <button type="submit"
                                                         class="rounded border px-2 py-1 text-xs {{ $next === 'discarded' ? 'border-red-300 text-red-700 hover:bg-red-50' : 'border-gray-300 text-gray-700 hover:bg-gray-50' }}"
-                                                        @if ($next === 'discarded') onclick="return confirm('{{ __('Discard this blood unit? This cannot be undone.') }}')" @endif>
+                                                        @if ($next === 'discarded') data-confirm="{{ __('Discard this blood unit? This cannot be undone.') }}" @endif>
                                                     {{ ['available' => __('Release'), 'reserved' => __('Reserve'), 'used' => __('Mark used'), 'discarded' => __('Discard')][$next] }}
                                                 </button>
                                             </form>
@@ -173,7 +175,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7"class="px-4 py-8 text-center text-gray-500">{{ __('No blood units found.') }}</td>
+                                <td colspan="7" class="px-4 py-8 text-center text-gray-500">{{ __('No blood units found.') }}</td>
                             </tr>
                         @endforelse
                     </tbody>

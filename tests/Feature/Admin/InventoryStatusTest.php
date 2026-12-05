@@ -123,3 +123,41 @@ test('only allowed actions are shown as buttons', function () {
         ->assertDontSee("/admin/inventory/{$final->id}/status", false)
         ->assertSee("/admin/inventory/{$open->id}/status", false);
 });
+
+test('reserved units about to expire show a warning too', function () {
+    BloodUnit::factory()->create(['status' => 'reserved', 'expiration_date' => today()->addDays(3)]);
+
+    $this->actingAs($this->admin)->get('/admin/inventory')->assertSee('3 days left');
+});
+
+test('a unit expiring today says so', function () {
+    BloodUnit::factory()->create(['expiration_date' => today()]);
+
+    $this->actingAs($this->admin)->get('/admin/inventory')
+        ->assertSee('expires today')
+        ->assertDontSee('0 days left');
+});
+
+test('an expired reserved unit is flagged as expired', function () {
+    BloodUnit::factory()->create([
+        'status' => 'reserved',
+        'collection_date' => now()->subDays(60),
+        'expiration_date' => now()->subDays(18),
+    ]);
+
+    $this->actingAs($this->admin)->get('/admin/inventory')->assertSee('(expired)', false);
+});
+
+test('the empty message cell is valid html', function () {
+    $this->actingAs($this->admin)->get('/admin/inventory')
+        ->assertSee('colspan="7" class=', false)
+        ->assertDontSee('colspan="7"class', false);
+});
+
+test('discarding a unit asks for confirmation through data-confirm', function () {
+    BloodUnit::factory()->create();
+
+    $this->actingAs($this->admin)->get('/admin/inventory')
+        ->assertSee('data-confirm="Discard this blood unit?', false)
+        ->assertDontSee('confirm(', false);
+});
