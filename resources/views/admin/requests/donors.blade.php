@@ -9,6 +9,10 @@
     <div class="py-12">
         <div class="max-w-5xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
+            @if (session('status'))
+                <div class="rounded-md bg-green-50 px-4 py-3 text-sm text-green-800">{{ session('status') }}</div>
+            @endif
+
             <!-- The request -->
             <div class="bg-white shadow-sm sm:rounded-lg p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
@@ -31,6 +35,26 @@
                 <h3 class="text-lg font-medium text-gray-900">{{ __('Donors who can give today') }}</h3>
                 <p class="mt-1 text-xs text-gray-500">{{ __('Compatible blood type, active account and eligible today. Best candidates first: same blood type, then the rarer fits, then whoever has rested longest.') }}</p>
 
+                @php
+                    $newCount = $matches->reject(fn ($match) => in_array($match->donor->id, $notifiedIds, true))->count();
+                @endphp
+
+                @if ($matches->isNotEmpty())
+                    <form method="POST" action="{{ route('admin.requests.notify', $bloodRequest) }}" class="mt-4 flex flex-wrap items-center gap-3">
+                        @csrf
+                        <x-primary-button :disabled="$newCount === 0">
+                            {{ __('Notify these donors') }} ({{ $newCount }})
+                        </x-primary-button>
+                        <span class="text-xs text-gray-500">
+                            @if ($newCount === 0)
+                                {{ __('Every matched donor has already been notified.') }}
+                            @else
+                                {{ __('Sends an urgent in-app message. Patient details are never shared.') }}
+                            @endif
+                        </span>
+                    </form>
+                @endif
+
                 <div class="mt-4 overflow-x-auto">
                     <table class="min-w-full divide-y divide-gray-200 text-sm">
                         <thead class="text-left text-xs font-medium uppercase tracking-wider text-gray-500">
@@ -49,6 +73,9 @@
                                     <td class="py-3 pe-4 text-gray-400">{{ $loop->iteration }}</td>
                                     <td class="py-3 pe-4">
                                         <a href="{{ route('admin.donors.show', $match->donor) }}" class="font-medium text-indigo-700 hover:underline">{{ $match->donor->name }}</a>
+                                        @if (in_array($match->donor->id, $notifiedIds, true))
+                                            <span class="ms-1 text-xs text-gray-500">✓ {{ __('notified') }}</span>
+                                        @endif
                                     </td>
                                     <td class="py-3 pe-4">
                                         <span class="inline-block rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">{{ $match->donor->blood_type }}</span>
