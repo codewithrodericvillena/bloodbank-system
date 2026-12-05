@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -38,5 +39,34 @@ class DonorController extends Controller
             'donors' => $donors,
             'filters' => $filters,
         ]);
+    }
+
+    /**
+     * Show one donor's full profile.
+     */
+    public function show(User $donor): View
+    {
+        abort_if($donor->isAdmin(), 404);
+
+        return view('admin.donors.show', ['donor' => $donor]);
+    }
+
+    /**
+     * Activate or deactivate a donor account.
+     */
+    public function updateStatus(Request $request, User $donor): RedirectResponse
+    {
+        abort_if($donor->isAdmin(), 404);
+
+        $validated = $request->validate([
+            'status' => ['required', Rule::in(['active', 'deactivated'])],
+        ]);
+
+        // forceFill: status is deliberately not mass-assignable.
+        $donor->forceFill(['status' => $validated['status']])->save();
+
+        return redirect()
+            ->route('admin.donors.show', $donor)
+            ->with('status', $donor->isActive() ? __('Account activated.') : __('Account deactivated.'));
     }
 }

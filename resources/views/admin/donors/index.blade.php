@@ -48,7 +48,9 @@
                     <tbody class="divide-y divide-gray-100 text-gray-700">
                         @forelse ($donors as $donor)
                             <tr>
-                                <td class="px-4 py-3 font-medium text-gray-900">{{ $donor->name }}</td>
+                                <td class="px-4 py-3 font-medium">
+                                    <a href="{{ route('admin.donors.show', $donor) }}" class="text-indigo-700 hover:underline">{{ $donor->name }}</a>
+                                </td>
                                 <td class="px-4 py-3">{{ $donor->email }}</td>
                                 <td class="px-4 py-3">{{ $donor->contact_number ?? '—' }}</td>
                                 <td class="px-4 py-3">

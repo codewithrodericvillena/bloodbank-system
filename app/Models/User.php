@@ -24,11 +24,31 @@ class User extends Authenticatable
     public const GENDERS = ['Male', 'Female', 'Prefer not to say'];
 
     /**
+     * Same defaults as the database columns, so a new User object has them
+     * before it is reloaded from MySQL.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'role' => 'donor',
+        'status' => 'active',
+        'blood_type' => 'Unknown',
+    ];
+
+    /**
      * Whether this account belongs to clinic staff.
      */
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    /**
+     * Whether this account is allowed to log in.
+     */
+    public function isActive(): bool
+    {
+        return $this->status === 'active';
     }
 
     /**

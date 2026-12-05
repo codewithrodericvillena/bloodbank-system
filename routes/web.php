@@ -22,6 +22,8 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::view('/', 'admin.dashboard')->name('dashboard');
     Route::get('/donors', [DonorController::class, 'index'])->name('donors.index');
+    Route::get('/donors/{donor}', [DonorController::class, 'show'])->name('donors.show');
+    Route::patch('/donors/{donor}/status', [DonorController::class, 'updateStatus'])->name('donors.status');
 });
 
 require __DIR__.'/auth.php';
