@@ -58,6 +58,16 @@ class User extends Authenticatable
     }
 
     /**
+     * Completed donations (the donor's history).
+     *
+     * @return HasMany<Donation, $this>
+     */
+    public function donations(): HasMany
+    {
+        return $this->hasMany(Donation::class, 'donor_id');
+    }
+
+    /**
      * Whether this donor can give blood today, and why not if they can't.
      */
     public function eligibility(): Eligibility
