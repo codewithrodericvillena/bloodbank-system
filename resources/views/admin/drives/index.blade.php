@@ -49,7 +49,7 @@
                                 <td class="px-4 py-3 whitespace-nowrap">{{ $drive->drive_date->format('M j, Y') }}</td>
                                 <td class="px-4 py-3 whitespace-nowrap">{{ $drive->timeRange() }}</td>
                                 <td class="px-4 py-3">{{ $drive->location }}</td>
-                                <td class="px-4 py-3">{{ $drive->slots_available }}</td>
+                                <td class="px-4 py-3 whitespace-nowrap">{{ __(':booked of :total booked', ['booked' => $drive->active_appointments_count, 'total' => $drive->slots_available]) }}</td>
                                 <td class="px-4 py-3">
                                     <span class="inline-block rounded-full px-2 py-0.5 text-xs font-semibold {{ $badge[$drive->status] }}">{{ ucfirst($drive->status) }}</span>
                                 </td>
@@ -59,6 +59,13 @@
                                             <a href="{{ route('admin.drives.edit', $drive) }}" class="rounded border border-gray-300 px-2 py-1 text-xs text-gray-700 hover:bg-gray-50">{{ __('Edit') }}</a>
                                         @endif
 
+                                        @php
+                                            // Tell the admin how many donors the cancellation will affect.
+                                            $cancelWarning = $drive->active_appointments_count > 0
+                                                ? trans_choice('Cancel this blood drive? :count booked donor will be cancelled too. This cannot be undone.|Cancel this blood drive? :count booked donors will be cancelled too. This cannot be undone.', $drive->active_appointments_count)
+                                                : __('Cancel this blood drive? This cannot be undone.');
+                                        @endphp
+
                                         @forelse ($drive->allowedStatuses() as $next)
                                             <form method="POST" action="{{ route('admin.drives.status', $drive) }}">
                                                 @csrf
@@ -66,7 +73,7 @@
                                                 <input type="hidden" name="status" value="{{ $next }}">
                                                 <button type="submit"
                                                         class="rounded border px-2 py-1 text-xs {{ $next === 'cancelled' ? 'border-red-300 text-red-700 hover:bg-red-50' : 'border-gray-300 text-gray-700 hover:bg-gray-50' }}"
-                                                        @if ($next === 'cancelled') data-confirm="{{ __('Cancel this blood drive? This cannot be undone.') }}" @endif>
+                                                        @if ($next === 'cancelled') data-confirm="{{ $cancelWarning }}" @endif>
                                                     {{ $actionLabels[$next] }}
                                                 </button>
                                             </form>
