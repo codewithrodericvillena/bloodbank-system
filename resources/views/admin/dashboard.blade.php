@@ -21,6 +21,11 @@
                             <span class="font-medium">{{ __('Blood Inventory') }}</span>
                             <span class="text-sm text-gray-500">{{ __(':count units available', ['count' => (int) \App\Models\BloodUnit::available()->sum('units_available')]) }}</span>
                         </a>
+
+                        <a href="{{ route('admin.drives.index') }}" class="inline-flex items-center gap-2 rounded-md border border-gray-200 px-4 py-3 hover:bg-gray-50">
+                            <span class="font-medium">{{ __('Blood Drives') }}</span>
+                            <span class="text-sm text-gray-500">{{ __(':count upcoming', ['count' => \App\Models\BloodDrive::where('status', 'upcoming')->count()]) }}</span>
+                        </a>
                     </div>
                 </div>
             </div>
