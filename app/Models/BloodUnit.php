@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Collection;
 
 #[Fillable(['donor_id', 'blood_type', 'units_available', 'collection_date', 'expiration_date', 'status', 'notes'])]
 class BloodUnit extends Model
@@ -84,6 +85,29 @@ class BloodUnit extends Model
             $units <= 25 => 'moderate',
             default => 'sufficient',
         };
+    }
+
+    /**
+     * Available units and stock level for every blood type, e.g.
+     * ['O+' => ['units' => 12, 'level' => 'low'], 'A-' => [...], ...]
+     *
+     * @return Collection<string, array{units: int, level: string}>
+     */
+    public static function stockSummary(): Collection
+    {
+        // From inside the model, start from a query: static::available() would call the
+        // protected scope method directly instead of going through Laravel's builder.
+        $totals = static::query()->available()
+            ->selectRaw('blood_type, SUM(units_available) as units')
+            ->groupBy('blood_type')
+            ->pluck('units', 'blood_type');
+
+        return collect(self::BLOOD_TYPES)->mapWithKeys(fn (string $type) => [
+            $type => [
+                'units' => (int) ($totals[$type] ?? 0),
+                'level' => self::stockLevel((int) ($totals[$type] ?? 0)),
+            ],
+        ]);
     }
 
     /**

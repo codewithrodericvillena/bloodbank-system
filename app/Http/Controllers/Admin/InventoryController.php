@@ -24,18 +24,7 @@ class InventoryController extends Controller
             'status' => ['nullable', Rule::in(BloodUnit::STATUSES)],
         ]);
 
-        // Total available units per blood type, e.g. ['O+' => 12, 'A-' => 3].
-        $totals = BloodUnit::available()
-            ->selectRaw('blood_type, SUM(units_available) as units')
-            ->groupBy('blood_type')
-            ->pluck('units', 'blood_type');
-
-        $stock = collect(BloodUnit::BLOOD_TYPES)->mapWithKeys(fn (string $type) => [
-            $type => [
-                'units' => (int) ($totals[$type] ?? 0),
-                'level' => BloodUnit::stockLevel((int) ($totals[$type] ?? 0)),
-            ],
-        ]);
+        $stock = BloodUnit::stockSummary();
 
         $units = BloodUnit::query()
             ->with('donor')
