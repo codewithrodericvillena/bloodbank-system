@@ -143,6 +143,10 @@
                                 </td>
                                 <td class="px-4 py-3">
                                     <div class="flex flex-wrap gap-2">
+                                        @if ($bloodRequest->status === 'open')
+                                            <a href="{{ route('admin.requests.donors', $bloodRequest) }}" class="rounded bg-red-700 px-2 py-1 text-xs font-medium text-white hover:bg-red-600">{{ __('Find donors') }}</a>
+                                        @endif
+
                                         @forelse ($bloodRequest->allowedStatuses() as $next)
                                             <form method="POST" action="{{ route('admin.requests.status', $bloodRequest) }}">
                                                 @csrf

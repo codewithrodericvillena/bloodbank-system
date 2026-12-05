@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\BloodRequest;
 use App\Models\BloodUnit;
+use App\Support\DonorMatch;
+use App\Support\DonorMatcher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -37,6 +39,26 @@ class BloodRequestController extends Controller
             'filters' => $filters,
             // Units on the shelf per blood type, e.g. ['O-' => 3], so staff see at a glance if stock covers a request.
             'stock' => BloodUnit::available()->selectRaw('blood_type, SUM(units_available) as units')->groupBy('blood_type')->pluck('units', 'blood_type'),
+        ]);
+    }
+
+    /**
+     * Who can give this blood right now? Compatible, active, eligible donors, best first.
+     */
+    public function donors(BloodRequest $bloodRequest, DonorMatcher $matcher): View|RedirectResponse
+    {
+        if ($bloodRequest->status !== 'open') {
+            return redirect()->route('admin.requests.index')
+                ->withErrors(['status' => __('Donors can only be matched for an open request.')]);
+        }
+
+        $candidates = $matcher->candidates($bloodRequest);
+
+        return view('admin.requests.donors', [
+            'bloodRequest' => $bloodRequest,
+            'matches' => $matcher->rank($candidates),
+            'ineligible' => $candidates->reject(fn (DonorMatch $match) => $match->isEligible())->values(),
+            'stock' => (int) BloodUnit::available()->where('blood_type', $bloodRequest->requested_blood_type)->sum('units_available'),
         ]);
     }
 
