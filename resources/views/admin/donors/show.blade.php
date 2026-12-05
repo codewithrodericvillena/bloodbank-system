@@ -62,6 +62,9 @@
                 @foreach ($eligibility->notes as $note)
                     <p class="mt-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">{{ $note }}</p>
                 @endforeach
+                @if ($donor->isActive())
+                    <a href="{{ route('admin.donations.create', ['donor' => $donor->id]) }}" class="mt-4 inline-block rounded border border-red-300 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50">{{ __('Log walk-in donation') }}</a>
+                @endif
             </div>
 
             <!-- Personal details -->

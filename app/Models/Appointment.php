@@ -68,6 +68,16 @@ class Appointment extends Model
     }
 
     /**
+     * Whether staff can record the donation for this booking: it must still
+     * hold a slot and its drive day must have come.
+     */
+    public function canLogDonation(): bool
+    {
+        return in_array($this->status, self::ACTIVE_STATUSES, true)
+            && $this->drive->drive_date->lte(today());
+    }
+
+    /**
      * Whether the donor can still cancel or move this booking:
      * it must still hold a slot and its drive must not be in the past.
      */
