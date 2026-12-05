@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Database\Factories\BloodUnitFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,6 +33,39 @@ class BloodUnit extends Model
         'status' => 'available',
         'units_available' => 1,
     ];
+
+    /**
+     * Only units that can still be given to a patient.
+     *
+     * @param  Builder<BloodUnit>  $query
+     */
+    #[Scope]
+    protected function available(Builder $query): void
+    {
+        $query->where('status', 'available');
+    }
+
+    /**
+     * How full the stock of one blood type is, from its total units.
+     * Thresholds follow the original clinic system: 5 / 15 / 25.
+     */
+    public static function stockLevel(int $units): string
+    {
+        return match (true) {
+            $units <= 5 => 'critical',
+            $units <= 15 => 'low',
+            $units <= 25 => 'moderate',
+            default => 'sufficient',
+        };
+    }
+
+    /**
+     * Whole days until this unit expires (negative once it has expired).
+     */
+    public function daysUntilExpiry(): int
+    {
+        return (int) today()->diffInDays($this->expiration_date, false);
+    }
 
     /**
      * The donor who gave this blood.
