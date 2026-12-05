@@ -26,6 +26,11 @@
                             <span class="font-medium">{{ __('Blood Drives') }}</span>
                             <span class="text-sm text-gray-500">{{ __(':count upcoming', ['count' => \App\Models\BloodDrive::where('status', 'upcoming')->count()]) }}</span>
                         </a>
+
+                        <a href="{{ route('admin.appointments.index', ['status' => 'pending']) }}" class="inline-flex items-center gap-2 rounded-md border border-gray-200 px-4 py-3 hover:bg-gray-50">
+                            <span class="font-medium">{{ __('Appointments') }}</span>
+                            <span class="text-sm text-gray-500">{{ __(':count pending', ['count' => \App\Models\Appointment::where('status', 'pending')->count()]) }}</span>
+                        </a>
                     </div>
                 </div>
             </div>

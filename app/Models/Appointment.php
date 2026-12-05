@@ -22,6 +22,15 @@ class Appointment extends Model
     public const ACTIVE_STATUSES = ['pending', 'confirmed'];
 
     /**
+     * Which status the clinic may move a booking to by hand.
+     * completed is only set by logging the donation; completed, cancelled and no_show are final.
+     */
+    public const TRANSITIONS = [
+        'pending' => ['confirmed', 'no_show', 'cancelled'],
+        'confirmed' => ['no_show', 'cancelled'],
+    ];
+
+    /**
      * Same default as the database column.
      *
      * @var array<string, mixed>
@@ -39,6 +48,23 @@ class Appointment extends Model
     protected function active(Builder $query): void
     {
         $query->whereIn('status', self::ACTIVE_STATUSES);
+    }
+
+    /**
+     * The statuses clinic staff may move this booking to right now.
+     * A donor cannot be a "no-show" for a drive that has not happened yet.
+     *
+     * @return list<string>
+     */
+    public function allowedStatuses(): array
+    {
+        $next = self::TRANSITIONS[$this->status] ?? [];
+
+        if ($this->drive->drive_date->gt(today())) {
+            $next = array_values(array_diff($next, ['no_show']));
+        }
+
+        return $next;
     }
 
     /**
