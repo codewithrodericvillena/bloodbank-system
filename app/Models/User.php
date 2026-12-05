@@ -7,6 +7,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -34,6 +35,16 @@ class User extends Authenticatable
         'status' => 'active',
         'blood_type' => 'Unknown',
     ];
+
+    /**
+     * Blood units this donor has given.
+     *
+     * @return HasMany<BloodUnit, $this>
+     */
+    public function bloodUnits(): HasMany
+    {
+        return $this->hasMany(BloodUnit::class, 'donor_id');
+    }
 
     /**
      * Whether this account belongs to clinic staff.
