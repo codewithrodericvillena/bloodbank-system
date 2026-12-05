@@ -72,7 +72,7 @@
                             </div>
                             <div class="text-sm text-gray-700 sm:text-right">
                                 <p>{{ $drive->drive_date->format('l, M j, Y') }}</p>
-                                <p class="text-gray-500">{{ $drive->timeRange() }} · {{ trans_choice(':count slot|:count slots', $drive->slots_available) }}</p>
+                                <p class="text-gray-500">{{ $drive->timeRange() }} · @if ($drive->slotsLeft() > 0){{ trans_choice(':count slot left|:count slots left', $drive->slotsLeft()) }}@else{{ __('Fully booked') }}@endif</p>
                             </div>
                         </div>
                     @empty

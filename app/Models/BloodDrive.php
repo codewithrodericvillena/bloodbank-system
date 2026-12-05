@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 #[Fillable(['title', 'drive_date', 'start_time', 'end_time', 'location', 'slots_available', 'description', 'status', 'created_by'])]
@@ -47,6 +48,38 @@ class BloodDrive extends Model
     protected function upcoming(Builder $query): void
     {
         $query->where('status', 'upcoming')->whereDate('drive_date', '>=', today());
+    }
+
+    /**
+     * Add each drive's number of active bookings as `active_appointments_count`
+     * (one query for the whole list instead of one per drive).
+     *
+     * @param  Builder<BloodDrive>  $query
+     */
+    #[Scope]
+    protected function withSlotCount(Builder $query): void
+    {
+        $query->withCount(['appointments as active_appointments_count' => fn (Builder $bookings) => $bookings->active()]);
+    }
+
+    /**
+     * Bookings made for this drive.
+     *
+     * @return HasMany<Appointment, $this>
+     */
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(Appointment::class, 'blood_drive_id');
+    }
+
+    /**
+     * How many donor slots are still free.
+     */
+    public function slotsLeft(): int
+    {
+        $taken = $this->active_appointments_count ?? $this->appointments()->active()->count();
+
+        return max(0, $this->slots_available - $taken);
     }
 
     /**
