@@ -92,3 +92,28 @@ test('destructive buttons use data-confirm instead of inline javascript', functi
         ->assertSee('data-confirm="Deactivate this donor?', false)
         ->assertDontSee('confirm(', false);
 });
+
+test('the donor profile shows eligibility and the next eligible date', function () {
+    $donor = User::factory()->create(['weight_kg' => 70]);
+    $donor->forceFill(['last_donation_date' => today()->subDays(30)])->save();
+
+    $this->actingAs($this->admin)
+        ->get("/admin/donors/{$donor->id}")
+        ->assertSee('Donation Eligibility')
+        ->assertSee('Not eligible')
+        ->assertSee('Next eligible date: '.today()->addDays(60)->format('M j, Y'));
+});
+
+test('the donor profile shows eligible donors with their advice', function () {
+    $donor = User::factory()->create([
+        'date_of_birth' => today()->subYears(30)->format('Y-m-d'),
+        'weight_kg' => 70,
+        'on_medication' => true,
+        'medication_details' => 'Vitamins',
+    ]);
+
+    $this->actingAs($this->admin)
+        ->get("/admin/donors/{$donor->id}")
+        ->assertSee('Eligible')
+        ->assertSee('mention it to clinic staff');
+});

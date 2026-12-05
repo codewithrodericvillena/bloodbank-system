@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Support\Eligibility;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -44,6 +45,14 @@ class User extends Authenticatable
     public function bloodUnits(): HasMany
     {
         return $this->hasMany(BloodUnit::class, 'donor_id');
+    }
+
+    /**
+     * Whether this donor can give blood today, and why not if they can't.
+     */
+    public function eligibility(): Eligibility
+    {
+        return Eligibility::check($this);
     }
 
     /**
