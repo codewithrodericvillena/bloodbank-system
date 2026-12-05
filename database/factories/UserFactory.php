@@ -30,6 +30,11 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'contact_number' => fake()->numerify('09#########'),
+            'date_of_birth' => fake()->dateTimeBetween('-60 years', '-18 years')->format('Y-m-d'),
+            'gender' => fake()->randomElement(User::GENDERS),
+            'blood_type' => fake()->randomElement(User::BLOOD_TYPES),
+            'weight_kg' => fake()->randomFloat(1, 50, 95),
         ];
     }
 

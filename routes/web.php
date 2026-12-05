@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\DonorController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,6 +21,7 @@ Route::middleware('auth')->group(function () {
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::view('/', 'admin.dashboard')->name('dashboard');
+    Route::get('/donors', [DonorController::class, 'index'])->name('donors.index');
 });
 
 require __DIR__.'/auth.php';
