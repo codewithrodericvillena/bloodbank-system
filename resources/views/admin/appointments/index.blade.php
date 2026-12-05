@@ -91,6 +91,10 @@
                                 </td>
                                 <td class="px-4 py-3">
                                     <div class="flex flex-wrap gap-2">
+                                        @if ($appointment->canLogDonation())
+                                            <a href="{{ route('admin.donations.create', ['appointment' => $appointment->id]) }}" class="rounded bg-red-700 px-2 py-1 text-xs font-medium text-white hover:bg-red-600">{{ __('Log donation') }}</a>
+                                        @endif
+
                                         @forelse ($appointment->allowedStatuses() as $next)
                                             <form method="POST" action="{{ route('admin.appointments.status', $appointment) }}">
                                                 @csrf

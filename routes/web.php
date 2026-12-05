@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AppointmentController as AdminAppointmentController;
 use App\Http\Controllers\Admin\BloodDriveController;
+use App\Http\Controllers\Admin\DonationController as AdminDonationController;
 use App\Http\Controllers\Admin\DonorController;
 use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\AppointmentController;
@@ -39,6 +40,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
     Route::post('/inventory', [InventoryController::class, 'store'])->name('inventory.store');
     Route::patch('/inventory/{unit}/status', [InventoryController::class, 'updateStatus'])->name('inventory.status');
+
+    Route::get('/donations/create', [AdminDonationController::class, 'create'])->name('donations.create');
+    Route::post('/donations', [AdminDonationController::class, 'store'])->name('donations.store');
 
     Route::get('/appointments', [AdminAppointmentController::class, 'index'])->name('appointments.index');
     Route::patch('/appointments/{appointment}/status', [AdminAppointmentController::class, 'updateStatus'])->name('appointments.status');
