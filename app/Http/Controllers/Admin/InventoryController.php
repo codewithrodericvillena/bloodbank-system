@@ -61,6 +61,29 @@ class InventoryController extends Controller
     }
 
     /**
+     * Reserve, release, use or discard a blood unit.
+     */
+    public function updateStatus(Request $request, BloodUnit $unit): RedirectResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['available', 'reserved', 'used', 'discarded'])],
+        ]);
+
+        if (! in_array($data['status'], $unit->allowedStatuses(), true)) {
+            return back()->withErrors([
+                'status' => __('This :from unit cannot be changed to :to.', [
+                    'from' => $unit->status,
+                    'to' => $data['status'],
+                ]),
+            ]);
+        }
+
+        $unit->update(['status' => $data['status']]);
+
+        return back()->with('status', __('Unit marked as :status.', ['status' => $data['status']]));
+    }
+
+    /**
      * Record a newly collected blood unit.
      */
     public function store(Request $request): RedirectResponse

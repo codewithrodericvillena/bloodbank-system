@@ -25,6 +25,15 @@ class BloodUnit extends Model
     public const SHELF_LIFE_DAYS = 42;
 
     /**
+     * Which status a unit may move to, by hand, from its current status.
+     * used / expired / discarded are final. "expired" is only set by the system.
+     */
+    public const TRANSITIONS = [
+        'available' => ['reserved', 'used', 'discarded'],
+        'reserved' => ['available', 'used', 'discarded'],
+    ];
+
+    /**
      * Same default as the database column.
      *
      * @var array<string, mixed>
@@ -42,7 +51,25 @@ class BloodUnit extends Model
     #[Scope]
     protected function available(Builder $query): void
     {
-        $query->where('status', 'available');
+        // The date check keeps counts right even before the daily expiry job runs.
+        $query->where('status', 'available')->whereDate('expiration_date', '>=', today());
+    }
+
+    /**
+     * The statuses an admin may move this unit to right now.
+     * A unit past its expiration date can only be discarded.
+     *
+     * @return list<string>
+     */
+    public function allowedStatuses(): array
+    {
+        $next = self::TRANSITIONS[$this->status] ?? [];
+
+        if ($this->daysUntilExpiry() < 0) {
+            return array_values(array_intersect($next, ['discarded']));
+        }
+
+        return $next;
     }
 
     /**
