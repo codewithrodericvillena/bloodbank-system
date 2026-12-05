@@ -42,6 +42,28 @@
                 </form>
             </div>
 
+            <!-- Eligibility -->
+            @php($eligibility = $donor->eligibility())
+            <div class="bg-white shadow-sm sm:rounded-lg p-6">
+                <div class="flex items-center justify-between gap-4">
+                    <h3 class="text-lg font-medium text-gray-900">{{ __('Donation Eligibility') }}</h3>
+                    @if ($eligibility->eligible === true)
+                        <span class="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">{{ __('Eligible') }}</span>
+                    @elseif ($eligibility->eligible === false)
+                        <span class="rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-700">{{ __('Not eligible') }}</span>
+                    @else
+                        <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600">{{ __('Unknown') }}</span>
+                    @endif
+                </div>
+                <p class="mt-3 text-sm text-gray-700">{{ $eligibility->reason }}</p>
+                @if ($eligibility->nextEligibleDate)
+                    <p class="mt-1 text-sm text-gray-500">{{ __('Next eligible date: :date', ['date' => $eligibility->nextEligibleDate->format('M j, Y')]) }}</p>
+                @endif
+                @foreach ($eligibility->notes as $note)
+                    <p class="mt-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">{{ $note }}</p>
+                @endforeach
+            </div>
+
             <!-- Personal details -->
             <div class="bg-white shadow-sm sm:rounded-lg p-6">
                 <h3 class="text-lg font-medium text-gray-900">{{ __('Personal Details') }}</h3>
