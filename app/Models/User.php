@@ -24,6 +24,14 @@ class User extends Authenticatable
     public const GENDERS = ['Male', 'Female', 'Prefer not to say'];
 
     /**
+     * Whether this account belongs to clinic staff.
+     */
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
