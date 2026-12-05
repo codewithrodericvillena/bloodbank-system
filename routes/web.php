@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DonationHistoryController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +26,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::get('/history', DonationHistoryController::class)->name('history');
+
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+    Route::patch('/notifications/{id}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
 
     Route::get('/appointments', [AppointmentController::class, 'index'])->name('appointments.index');
     Route::post('/appointments', [AppointmentController::class, 'store'])->name('appointments.store');
@@ -45,6 +50,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/requests', [BloodRequestController::class, 'index'])->name('requests.index');
     Route::post('/requests', [BloodRequestController::class, 'store'])->name('requests.store');
     Route::get('/requests/{bloodRequest}/donors', [BloodRequestController::class, 'donors'])->name('requests.donors');
+    Route::post('/requests/{bloodRequest}/notify', [BloodRequestController::class, 'notify'])->name('requests.notify');
     Route::patch('/requests/{bloodRequest}/status', [BloodRequestController::class, 'updateStatus'])->name('requests.status');
 
     Route::get('/donations/create', [AdminDonationController::class, 'create'])->name('donations.create');

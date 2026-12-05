@@ -26,6 +26,12 @@
                         <x-nav-link :href="route('history')" :active="request()->routeIs('history')">
                             {{ __('History') }}
                         </x-nav-link>
+                        <x-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
+                            {{ __('Messages') }}
+                            @if (($unread = Auth::user()->unreadNotifications()->count()) > 0)
+                                <span class="ms-1 rounded-full bg-red-600 px-1.5 text-xs font-semibold text-white">{{ $unread }}</span>
+                            @endif
+                        </x-nav-link>
                     @endif
                 </div>
             </div>
@@ -92,6 +98,12 @@
                 </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('history')" :active="request()->routeIs('history')">
                     {{ __('History') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
+                    {{ __('Messages') }}
+                    @if (($unreadCount = Auth::user()->unreadNotifications()->count()) > 0)
+                        <span class="ms-1 rounded-full bg-red-600 px-1.5 text-xs font-semibold text-white">{{ $unreadCount }}</span>
+                    @endif
                 </x-responsive-nav-link>
             @endif
         </div>

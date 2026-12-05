@@ -5,10 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\BloodRequest;
 use App\Models\BloodUnit;
+use App\Notifications\UrgentBloodRequest;
 use App\Support\DonorMatch;
 use App\Support\DonorMatcher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -57,9 +60,54 @@ class BloodRequestController extends Controller
         return view('admin.requests.donors', [
             'bloodRequest' => $bloodRequest,
             'matches' => $matcher->rank($candidates),
+            'notifiedIds' => $this->notifiedDonorIds($bloodRequest),
             'ineligible' => $candidates->reject(fn (DonorMatch $match) => $match->isEligible())->values(),
             'stock' => (int) BloodUnit::available()->where('blood_type', $bloodRequest->requested_blood_type)->sum('units_available'),
         ]);
+    }
+
+    /**
+     * Send an urgent in-app notification to every matched donor who has not had one yet.
+     */
+    public function notify(BloodRequest $bloodRequest, DonorMatcher $matcher): RedirectResponse
+    {
+        if ($bloodRequest->status !== 'open') {
+            return redirect()->route('admin.requests.index')
+                ->withErrors(['status' => __('Donors can only be notified for an open request.')]);
+        }
+
+        $matches = $matcher->rank($matcher->candidates($bloodRequest));
+        $alreadyNotified = $this->notifiedDonorIds($bloodRequest);
+
+        $toNotify = $matches->reject(fn (DonorMatch $match) => in_array($match->donor->id, $alreadyNotified, true));
+
+        Notification::send($toNotify->map->donor, new UrgentBloodRequest($bloodRequest));
+
+        $message = $toNotify->isEmpty()
+            ? __('Nobody new to notify.')
+            : trans_choice('Notified :count donor.|Notified :count donors.', $toNotify->count());
+
+        $skipped = $matches->count() - $toNotify->count();
+        if ($skipped > 0) {
+            $message .= ' '.trans_choice(':count donor had already been notified.|:count donors had already been notified.', $skipped);
+        }
+
+        return redirect()->route('admin.requests.donors', $bloodRequest)->with('status', $message);
+    }
+
+    /**
+     * Ids of donors who already received this request's notification.
+     *
+     * @return list<int>
+     */
+    private function notifiedDonorIds(BloodRequest $bloodRequest): array
+    {
+        return DatabaseNotification::query()
+            ->where('type', UrgentBloodRequest::class)
+            ->where('data->blood_request_id', $bloodRequest->id)
+            ->pluck('notifiable_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 
     /**
