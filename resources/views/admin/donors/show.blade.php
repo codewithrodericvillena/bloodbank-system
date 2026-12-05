@@ -32,7 +32,7 @@
                     @method('PATCH')
                     @if ($donor->isActive())
                         <input type="hidden" name="status" value="deactivated">
-                        <x-danger-button onclick="return confirm('{{ __('Deactivate this donor? They will be logged out and unable to log in.') }}')">
+                        <x-danger-button data-confirm="{{ __('Deactivate this donor? They will be logged out and unable to log in.') }}">
                             {{ __('Deactivate account') }}
                         </x-danger-button>
                     @else

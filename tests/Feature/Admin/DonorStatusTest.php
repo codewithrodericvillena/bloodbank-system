@@ -83,3 +83,12 @@ test('a donor deactivated while logged in is logged out on the next page', funct
     $this->get('/dashboard')->assertRedirect('/login');
     $this->assertGuest();
 });
+
+test('destructive buttons use data-confirm instead of inline javascript', function () {
+    $donor = User::factory()->create();
+
+    $this->actingAs($this->admin)
+        ->get("/admin/donors/{$donor->id}")
+        ->assertSee('data-confirm="Deactivate this donor?', false)
+        ->assertDontSee('confirm(', false);
+});
