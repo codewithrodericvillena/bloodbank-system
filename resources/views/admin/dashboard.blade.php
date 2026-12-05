@@ -11,10 +11,17 @@
                 <div class="p-6 text-gray-900">
                     <p>{{ __('Welcome, :name.', ['name' => Auth::user()->name]) }}</p>
 
-                    <a href="{{ route('admin.donors.index') }}" class="mt-4 inline-flex items-center gap-2 rounded-md border border-gray-200 px-4 py-3 hover:bg-gray-50">
-                        <span class="font-medium">{{ __('Donors') }}</span>
-                        <span class="text-sm text-gray-500">{{ __(':count registered', ['count' => \App\Models\User::where('role', 'donor')->count()]) }}</span>
-                    </a>
+                    <div class="mt-4 flex flex-wrap gap-4">
+                        <a href="{{ route('admin.donors.index') }}" class="inline-flex items-center gap-2 rounded-md border border-gray-200 px-4 py-3 hover:bg-gray-50">
+                            <span class="font-medium">{{ __('Donors') }}</span>
+                            <span class="text-sm text-gray-500">{{ __(':count registered', ['count' => \App\Models\User::where('role', 'donor')->count()]) }}</span>
+                        </a>
+
+                        <a href="{{ route('admin.inventory.index') }}" class="inline-flex items-center gap-2 rounded-md border border-gray-200 px-4 py-3 hover:bg-gray-50">
+                            <span class="font-medium">{{ __('Blood Inventory') }}</span>
+                            <span class="text-sm text-gray-500">{{ __(':count units available', ['count' => (int) \App\Models\BloodUnit::available()->sum('units_available')]) }}</span>
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>

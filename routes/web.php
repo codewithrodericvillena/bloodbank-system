@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\DonorController;
+use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +25,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/donors', [DonorController::class, 'index'])->name('donors.index');
     Route::get('/donors/{donor}', [DonorController::class, 'show'])->name('donors.show');
     Route::patch('/donors/{donor}/status', [DonorController::class, 'updateStatus'])->name('donors.status');
+
+    Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
+    Route::post('/inventory', [InventoryController::class, 'store'])->name('inventory.store');
 });
 
 require __DIR__.'/auth.php';
