@@ -125,3 +125,13 @@ test('checking does not change the donor or the date that was passed in', functi
 test('the user model exposes eligibility', function () {
     expect(donor()->eligibility())->toBeInstanceOf(Eligibility::class);
 });
+
+test('days until eligible counts down to the next donation date', function () {
+    $result = check(donor(['last_donation_date' => Carbon::parse(TODAY)->subDays(67)]));
+
+    expect($result->daysUntilEligible(Carbon::parse(TODAY)))->toBe(23);
+});
+
+test('days until eligible is null when there is no waiting period', function () {
+    expect(check(donor())->daysUntilEligible(Carbon::parse(TODAY)))->toBeNull();
+});
