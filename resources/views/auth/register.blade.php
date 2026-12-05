@@ -52,6 +52,48 @@
             </select>
             <x-input-error :messages="$errors->get('blood_type')" class="mt-2" />
         </div>
+
+        <!-- Medical Screening -->
+        <fieldset class="mt-6 p-4 border border-gray-200 rounded-md">
+            <legend class="px-1 text-sm font-medium text-gray-700">{{ __('Medical Screening') }}</legend>
+            <p class="text-xs text-gray-500">{{ __('Check any that apply to you. This helps the clinic check your eligibility to donate.') }}</p>
+
+            <!-- Recent Travel -->
+            <label for="recent_travel" class="mt-3 flex items-center">
+                <input id="recent_travel" type="checkbox" name="recent_travel" value="1" @checked(old('recent_travel')) class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500">
+                <span class="ms-2 text-sm text-gray-600">{{ __('I travelled outside the country in the last 12 months') }}</span>
+            </label>
+            <x-text-input id="travel_details" class="block mt-1 w-full" type="text" name="travel_details" :value="old('travel_details')" placeholder="{{ __('Where and when?') }}" />
+            <x-input-error :messages="$errors->get('travel_details')" class="mt-2" />
+
+            <!-- Medication -->
+            <label for="on_medication" class="mt-3 flex items-center">
+                <input id="on_medication" type="checkbox" name="on_medication" value="1" @checked(old('on_medication')) class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500">
+                <span class="ms-2 text-sm text-gray-600">{{ __('I am currently taking medication') }}</span>
+            </label>
+            <x-text-input id="medication_details" class="block mt-1 w-full" type="text" name="medication_details" :value="old('medication_details')" placeholder="{{ __('Which medication?') }}" />
+            <x-input-error :messages="$errors->get('medication_details')" class="mt-2" />
+
+            <!-- Tattoo or Piercing -->
+            <label for="recent_tattoo_or_piercing" class="mt-3 flex items-center">
+                <input id="recent_tattoo_or_piercing" type="checkbox" name="recent_tattoo_or_piercing" value="1" @checked(old('recent_tattoo_or_piercing')) class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500">
+                <span class="ms-2 text-sm text-gray-600">{{ __('I got a tattoo or piercing in the last 12 months') }}</span>
+            </label>
+
+            <!-- Pregnancy -->
+            <label for="is_pregnant" class="mt-3 flex items-center">
+                <input id="is_pregnant" type="checkbox" name="is_pregnant" value="1" @checked(old('is_pregnant')) class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500">
+                <span class="ms-2 text-sm text-gray-600">{{ __('I am currently pregnant') }}</span>
+            </label>
+
+            <!-- Chronic Conditions -->
+            <div class="mt-3">
+                <x-input-label for="chronic_conditions" :value="__('Chronic conditions (optional)')" />
+                <x-text-input id="chronic_conditions" class="block mt-1 w-full" type="text" name="chronic_conditions" :value="old('chronic_conditions')" placeholder="{{ __('e.g. hypertension, diabetes') }}" />
+                <x-input-error :messages="$errors->get('chronic_conditions')" class="mt-2" />
+            </div>
+        </fieldset>
+
         <!-- Password -->
         <div class="mt-4">
             <x-input-label for="password" :value="__('Password')" />

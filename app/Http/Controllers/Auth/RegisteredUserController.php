@@ -38,6 +38,13 @@ class RegisteredUserController extends Controller
             'date_of_birth' => ['nullable', 'date', 'before:today'],
             'gender' => ['nullable', Rule::in(['Male', 'Female', 'Prefer not to say'])],
             'blood_type' => ['required', Rule::in(['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'Unknown'])],
+            'recent_travel' => ['boolean'],
+            'travel_details' => ['nullable', 'required_if_accepted:recent_travel', 'string', 'max:255'],
+            'on_medication' => ['boolean'],
+            'medication_details' => ['nullable', 'required_if_accepted:on_medication', 'string', 'max:255'],
+            'recent_tattoo_or_piercing' => ['boolean'],
+            'is_pregnant' => ['boolean'],
+            'chronic_conditions' => ['nullable', 'string', 'max:255'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
@@ -48,6 +55,14 @@ class RegisteredUserController extends Controller
             'date_of_birth' => $request->date_of_birth,
             'gender' => $request->gender,
             'blood_type' => $request->blood_type,
+            'recent_travel' => $request->boolean('recent_travel'),
+            // Details only make sense when the box is checked.
+            'travel_details' => $request->boolean('recent_travel') ? $request->travel_details : null,
+            'on_medication' => $request->boolean('on_medication'),
+            'medication_details' => $request->boolean('on_medication') ? $request->medication_details : null,
+            'recent_tattoo_or_piercing' => $request->boolean('recent_tattoo_or_piercing'),
+            'is_pregnant' => $request->boolean('is_pregnant'),
+            'chronic_conditions' => $request->chronic_conditions,
             'password' => Hash::make($request->password),
         ]);
 
