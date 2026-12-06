@@ -22,6 +22,7 @@
                 </a>
 
                 <nav class="flex items-center gap-4 text-sm">
+                    <a href="{{ route('assistant.show') }}" class="text-gray-600 hover:text-gray-900">{{ __('Ask us') }}</a>
                     <a href="{{ route('donate') }}" class="text-gray-600 hover:text-gray-900">{{ __('Donate') }}</a>
                     <a href="{{ route('about') }}" class="text-gray-600 hover:text-gray-900">{{ __('About') }}</a>
                     <a href="{{ route('contact.create') }}" class="text-gray-600 hover:text-gray-900">{{ __('Contact') }}</a>

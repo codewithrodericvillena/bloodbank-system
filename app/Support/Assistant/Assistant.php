@@ -19,7 +19,7 @@ final class Assistant
     /**
      * @return array{answer: string, intent: string, suggestions: list<string>, action?: array{label: string, url: string}}
      */
-    public static function reply(string $message, ?User $donor = null): array
+    public static function reply(string $message, ?User $donor = null, ?string $previousIntent = null): array
     {
         $message = trim($message);
 
@@ -28,6 +28,31 @@ final class Assistant
         }
 
         [$intent] = Nlu::classify($message);
+
+        // Very short follow-ups ("why?", "when?") only make sense after the previous answer.
+        if ($intent === 'general' && $previousIntent) {
+            $short = trim(mb_strtolower($message), '?!. ');
+
+            if (in_array($short, ['why', 'why not', 'bakit', 'bakit hindi', 'why is that'], true)
+                && in_array($previousIntent, ['tattoo_piercing', 'travel', 'pregnancy', 'eligibility', 'illness_medication'], true)) {
+                return self::withAction([
+                    'answer' => 'These medical deferral guidelines are designed to protect both you and the patient. '
+                        .'For example, waiting periods after tattoos, illnesses, or travel ensure zero risk of window-period '
+                        .'transmissible infections, while rest intervals and weight minimums ensure your own body replenishes red cells safely.',
+                    'intent' => 'follow_up_explanation',
+                    'suggestions' => ['When can I donate again?', 'What are clinic operating hours?', 'How do I update my profile?'],
+                    'action' => ['Review Health Profile', 'profile.edit'],
+                ]);
+            }
+
+            if (in_array($short, ['when', 'kailan', 'when can i', 'when is it'], true)) {
+                $intent = match (true) {
+                    in_array($previousIntent, ['eligibility', 'frequency', 'drive_eligibility'], true) => 'frequency',
+                    $previousIntent === 'blood_drive' => 'blood_drive',
+                    default => $intent,
+                };
+            }
+        }
 
         $reply = match ($intent) {
             'greeting' => self::greeting($donor),

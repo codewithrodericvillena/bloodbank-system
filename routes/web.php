@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\AppointmentController;
+use App\Http\Controllers\AssistantController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DonationCertificateController;
@@ -22,6 +23,10 @@ use App\Http\Middleware\LogAdminActivity;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+
+Route::get('/assistant', [AssistantController::class, 'show'])->name('assistant.show');
+Route::post('/assistant', [AssistantController::class, 'ask'])->middleware('throttle:30,1')->name('assistant.ask');
+Route::post('/assistant/clear', [AssistantController::class, 'clear'])->name('assistant.clear');
 
 Route::view('/about', 'about')->name('about');
 Route::view('/donate', 'donate')->name('donate');
