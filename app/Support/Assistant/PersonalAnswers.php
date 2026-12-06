@@ -37,6 +37,14 @@ final class PersonalAnswers
             'frequency' => self::frequency($donor),
             'blood_drive' => self::bloodDrive(),
             'blood_shortage_need' => self::shortage($donor),
+            'compatibility' => self::compatibility($message, $donor),
+            'illness_medication' => self::illness($donor),
+            'tattoo_piercing' => self::tattoo($donor),
+            'travel' => self::travel($donor),
+            'pregnancy' => self::pregnancy($donor),
+            'health_factors' => self::healthFactors($donor),
+            'navigation_help' => self::navigation(mb_strtolower($message)),
+            'location_hours' => self::location(),
             default => null,
         };
     }
@@ -246,6 +254,170 @@ final class PersonalAnswers
         return [
             'answer' => 'Our clinic inventory is currently stable, but donations of all blood types are continually needed. Red blood cells have a shelf life of only '.BloodUnit::SHELF_LIFE_DAYS.' days and platelets just 5 days, so regular donations are vital to maintain emergency readiness.',
             'suggestions' => ['Am I eligible to donate?', 'When is the next blood drive?', 'Who is the universal donor?'],
+        ];
+    }
+
+    /**
+     * "Can O+ give to A-?", "who can AB- receive from?", or just the donor's own type.
+     */
+    private static function compatibility(string $message, ?User $donor): array
+    {
+        $found = Nlu::extractBloodTypes($message);
+        $own = $donor && $donor->blood_type !== 'Unknown' ? $donor->blood_type : null;
+
+        if (count($found) >= 2) {
+            [$from, $to] = $found;
+
+            return [
+                'answer' => $from.(BloodCompatibility::canDonate($from, $to) ? ' can donate to a ' : ' cannot donate to a ').$to.' recipient.',
+                'suggestions' => ['Who is the universal donor?', 'What can my blood type receive from?', 'Am I eligible to donate?'],
+            ];
+        }
+
+        if (count($found) === 1 && $own && $own !== $found[0]) {
+            $other = $found[0];
+
+            return [
+                'answer' => "Your recorded blood type is {$own}. "
+                    .(BloodCompatibility::canDonate($own, $other) ? "You can donate to {$other} donors. " : "You cannot donate to {$other} donors. ")
+                    .(BloodCompatibility::canDonate($other, $own) ? "You can also receive from {$other} donors." : "You cannot receive from {$other} donors."),
+                'suggestions' => ['Who is the universal donor?', "Is {$own} needed right now?", 'Am I eligible to donate?'],
+            ];
+        }
+
+        if (count($found) === 1) {
+            return [
+                'answer' => $found[0].' can donate to: '.implode(', ', BloodCompatibility::recipientsOf($found[0])).'.',
+                'suggestions' => ['Who is the universal recipient?', 'Who can donate to O-?', 'Am I eligible to donate?'],
+            ];
+        }
+
+        if ($own) {
+            return [
+                'answer' => "Your recorded blood type is {$own}. You can donate to: ".implode(', ', BloodCompatibility::recipientsOf($own)).'. You can receive from: '.implode(', ', BloodCompatibility::donorTypesFor($own)).'.',
+                'suggestions' => ['Who is the universal donor?', "Is {$own} needed right now?", 'Am I eligible to donate?'],
+            ];
+        }
+
+        return [
+            'answer' => 'Tell me the two blood types you want to compare, for instance ask if O positive can give to A negative. If you complete your blood type in your profile, I can also answer using your own type directly.',
+            'suggestions' => ['Can O- give to AB+?', 'Who is the universal donor?', 'Am I eligible to donate?'],
+            'action' => ['Complete Profile', 'profile.edit'],
+        ];
+    }
+
+    private static function illness(?User $donor): array
+    {
+        $answer = 'If you currently have a fever, cold, flu, or other active illness, please wait until you have fully recovered before donating. Some medications also require a waiting period.';
+
+        return [
+            'answer' => $answer.($donor?->on_medication
+                ? " Your profile shows you're currently on medication - mention this to clinic staff when you arrive, and they'll confirm whether it affects your eligibility that day."
+                : " Mention any medication you're taking to clinic staff when you arrive, and they'll confirm whether it affects your eligibility that day."),
+            'suggestions' => ['Am I eligible to donate?', 'Can I donate after dental work?', 'Where is the clinic?'],
+        ];
+    }
+
+    private static function tattoo(?User $donor): array
+    {
+        $answer = 'A recent tattoo or piercing requires a 6 month waiting period before donating, to reduce infection risk.';
+        $reply = ['suggestions' => ['Am I eligible to donate?', 'When is the next blood drive?', 'How often can I donate?']];
+
+        if ($donor?->recent_tattoo_or_piercing) {
+            return ['answer' => $answer." Your profile currently has this flagged, so you're not eligible to donate right now. Once 6 months have genuinely passed, update your profile to clear this and you'll be able to book again.", 'action' => ['Update Health Profile', 'profile.edit']] + $reply;
+        }
+
+        if ($donor) {
+            return ['answer' => $answer." Your profile doesn't have this flagged, so this isn't currently affecting your eligibility.", 'action' => ['Check Eligibility', 'appointments.index']] + $reply;
+        }
+
+        return ['answer' => $answer.' Please check with clinic staff about your specific situation before booking.'] + $reply;
+    }
+
+    private static function travel(?User $donor): array
+    {
+        $answer = 'Recent travel outside the Philippines or to a malaria-risk area needs clinic staff clearance before donating.';
+        $reply = ['suggestions' => ['Where is the Campus Clinic?', 'What are clinic hours?', 'Am I eligible to donate?']];
+
+        if ($donor?->recent_travel) {
+            return ['answer' => $answer." Your profile currently has this flagged, so you're not eligible to donate right now until clinic staff clear it in person. Please visit the clinic so they can review it with you.", 'action' => ['View Clinic Location', 'contact.create']] + $reply;
+        }
+
+        if ($donor) {
+            return ['answer' => $answer." Your profile doesn't have this flagged, so this isn't currently affecting your eligibility.", 'action' => ['Book Donation', 'appointments.index']] + $reply;
+        }
+
+        return ['answer' => $answer.' Let clinic staff know where and when you traveled when you arrive.'] + $reply;
+    }
+
+    private static function pregnancy(?User $donor): array
+    {
+        $answer = 'Donors who are currently pregnant are not eligible to donate blood.';
+
+        if ($donor?->is_pregnant) {
+            $answer .= " Your profile currently has this flagged, so you're not eligible to donate right now. Update your profile once this changes.";
+        } elseif ($donor) {
+            $answer .= " Your profile doesn't have this flagged, so this isn't currently affecting your eligibility.";
+        }
+
+        return [
+            'answer' => $answer.' Guidance on donating while breastfeeding can vary, so please check directly with clinic staff about your specific situation.',
+            'suggestions' => ['Am I eligible to donate?', 'How often can I donate?', 'What is aftercare like?'],
+        ];
+    }
+
+    private static function healthFactors(?User $donor): array
+    {
+        $answer = 'Conditions like anemia, uncontrolled blood pressure, or diabetes can affect eligibility depending on how well they are managed. Many donors with a well controlled condition are still able to donate.';
+
+        return [
+            'answer' => $answer.($donor?->chronic_conditions
+                ? " Your profile has a chronic condition on file ({$donor->chronic_conditions}). Clinic staff will review it with you and check your vitals before you donate."
+                : ' The safest approach is to mention it to clinic staff when you arrive, they will check your vitals and confirm whether it is safe for you that day.'),
+            'suggestions' => ['How to boost iron levels?', 'Am I eligible to donate?', 'What happens during screening?'],
+        ];
+    }
+
+    /**
+     * Where to find things in this app.
+     */
+    private static function navigation(string $text): array
+    {
+        $has = fn (array $words) => collect($words)->contains(fn (string $w) => str_contains($text, $w));
+
+        return match (true) {
+            $has(['profile', 'update', 'weight', 'edit']) => [
+                'answer' => 'You can update your personal information, weight, contact details, and medical questionnaire on your **Profile** page.',
+                'suggestions' => ['Am I eligible to donate?', 'When is the next blood drive?'],
+                'action' => ['Go to Profile', 'profile.edit'],
+            ],
+            $has(['history', 'past donation', 'record']) => [
+                'answer' => 'You can view your full history of completed donations on your **Donation History** page.',
+                'suggestions' => ['When can I donate again?', 'Who can receive my blood type?'],
+                'action' => ['View Donation History', 'history'],
+            ],
+            $has(['appointment', 'booking', 'schedule']) => [
+                'answer' => 'To view, cancel or reschedule your appointments, and to book a new slot, open the **Appointments** page.',
+                'suggestions' => ['When is the next blood drive?', 'Am I eligible to donate?'],
+                'action' => ['View Appointments', 'appointments.index'],
+            ],
+            default => [
+                'answer' => "You can book an appointment on the **Appointments** page: choose an upcoming blood drive and click 'Book'.",
+                'suggestions' => ['When is the next blood drive?', 'Am I eligible to donate?', 'How should I prepare?'],
+                'action' => ['Book Appointment', 'appointments.index'],
+            ],
+        };
+    }
+
+    /**
+     * The clinic's address and hours are not stored in the app, so point to the Contact page.
+     */
+    private static function location(): array
+    {
+        return [
+            'answer' => 'For the clinic location, opening hours and phone number, please see the Contact page, or send us a message there and the blood bank team will reply.',
+            'suggestions' => ['When is the next blood drive?', 'Can I walk in without an appointment?', 'Am I eligible to donate?'],
+            'action' => ['View Contact Page', 'contact.create'],
         ];
     }
 
