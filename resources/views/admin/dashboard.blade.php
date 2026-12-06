@@ -45,6 +45,10 @@
                             <span class="text-sm text-gray-500">{{ __(':count unread', ['count' => \App\Models\ContactMessage::whereNull('read_at')->count()]) }}</span>
                         </a>
 
+                        <a href="{{ route('admin.settings.edit') }}" class="inline-flex items-center gap-2 rounded-md border border-gray-200 px-4 py-3 hover:bg-gray-50">
+                            <span class="font-medium">{{ __('Settings') }}</span>
+                        </a>
+
                         <a href="{{ route('admin.reports.index') }}" class="inline-flex items-center gap-2 rounded-md border border-gray-200 px-4 py-3 hover:bg-gray-50">
                             <span class="font-medium">{{ __('Reports') }}</span>
                         </a>

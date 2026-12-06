@@ -75,14 +75,18 @@ class BloodUnit extends Model
 
     /**
      * How full the stock of one blood type is, from its total units.
-     * Thresholds follow the original clinic system: 5 / 15 / 25.
+     * Limits default to the original clinic system (5 / 15 / 25) and can be changed in admin settings.
+     *
+     * @param  array{stock_critical: int, stock_low: int, stock_moderate: int}|null  $limits
      */
-    public static function stockLevel(int $units): string
+    public static function stockLevel(int $units, ?array $limits = null): string
     {
+        $limits ??= Setting::stockThresholds();
+
         return match (true) {
-            $units <= 5 => 'critical',
-            $units <= 15 => 'low',
-            $units <= 25 => 'moderate',
+            $units <= $limits['stock_critical'] => 'critical',
+            $units <= $limits['stock_low'] => 'low',
+            $units <= $limits['stock_moderate'] => 'moderate',
             default => 'sufficient',
         };
     }
@@ -102,10 +106,12 @@ class BloodUnit extends Model
             ->groupBy('blood_type')
             ->pluck('units', 'blood_type');
 
+        $limits = Setting::stockThresholds();
+
         return collect(self::BLOOD_TYPES)->mapWithKeys(fn (string $type) => [
             $type => [
                 'units' => (int) ($totals[$type] ?? 0),
-                'level' => self::stockLevel((int) ($totals[$type] ?? 0)),
+                'level' => self::stockLevel((int) ($totals[$type] ?? 0), $limits),
             ],
         ]);
     }
