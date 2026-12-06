@@ -23,6 +23,9 @@
                         <x-nav-link :href="route('appointments.index')" :active="request()->routeIs('appointments.*')">
                             {{ __('Appointments') }}
                         </x-nav-link>
+                        <x-nav-link :href="route('assistant.show')" :active="request()->routeIs('assistant.*')">
+                            {{ __('Assistant') }}
+                        </x-nav-link>
                         <x-nav-link :href="route('history')" :active="request()->routeIs('history')">
                             {{ __('History') }}
                         </x-nav-link>
@@ -96,7 +99,10 @@
                 <x-responsive-nav-link :href="route('appointments.index')" :active="request()->routeIs('appointments.*')">
                     {{ __('Appointments') }}
                 </x-responsive-nav-link>
-                <x-responsive-nav-link :href="route('history')" :active="request()->routeIs('history')">
+                <x-responsive-nav-link :href="route('assistant.show')" :active="request()->routeIs('assistant.*')">
+                {{ __('Assistant') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('history')" :active="request()->routeIs('history')">
                     {{ __('History') }}
                 </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
