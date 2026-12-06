@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\DonorDetailsUpdateRequest;
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\BloodUnit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -68,6 +70,13 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+
+        // Donation and blood unit records must be kept (medical traceability), so the database refuses the delete.
+        if ($user->donations()->exists() || BloodUnit::where('donor_id', $user->id)->exists()) {
+            throw ValidationException::withMessages([
+                'password' => __('Your account has donation records that the blood bank must keep, so it cannot be deleted. Contact us and staff can deactivate it instead.'),
+            ])->errorBag('userDeletion');
+        }
 
         Auth::logout();
 

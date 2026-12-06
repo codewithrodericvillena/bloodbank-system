@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\BloodUnit;
+use App\Models\Donation;
 use App\Models\User;
 
 test('profile page is displayed', function () {
@@ -174,4 +176,29 @@ test('role cannot be changed through donor details', function () {
 
     expect($user->role)->toBe('donor')
         ->and($user->status)->toBe('active');
+});
+
+test('a donor with donation records cannot delete the account and stays logged in', function () {
+    $user = User::factory()->create();
+    Donation::factory()->create(['donor_id' => $user->id]);
+
+    $this->actingAs($user)
+        ->from('/profile')
+        ->delete('/profile', ['password' => 'password'])
+        ->assertSessionHasErrorsIn('userDeletion', 'password')
+        ->assertRedirect('/profile');
+
+    $this->assertAuthenticatedAs($user);
+    expect($user->fresh())->not->toBeNull();
+});
+
+test('a donor whose blood unit is on record cannot delete the account', function () {
+    $user = User::factory()->create();
+    BloodUnit::factory()->create(['donor_id' => $user->id]);
+
+    $this->actingAs($user)
+        ->delete('/profile', ['password' => 'password'])
+        ->assertSessionHasErrorsIn('userDeletion', 'password');
+
+    expect($user->fresh())->not->toBeNull();
 });
