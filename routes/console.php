@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // Blood goes bad: flag units past their expiration date once a day.
 Schedule::command('blood:expire')->dailyAt('00:05');
+
+// Remind donors the day before their appointment.
+Schedule::command('appointments:remind')->dailyAt('08:00');
