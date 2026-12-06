@@ -22,6 +22,8 @@
                 </a>
 
                 <nav class="flex items-center gap-4 text-sm">
+                    <a href="{{ route('donate') }}" class="text-gray-600 hover:text-gray-900">{{ __('Donate') }}</a>
+                    <a href="{{ route('about') }}" class="text-gray-600 hover:text-gray-900">{{ __('About') }}</a>
                     <a href="{{ route('contact.create') }}" class="text-gray-600 hover:text-gray-900">{{ __('Contact') }}</a>
                     @auth
                         <a href="{{ route('dashboard') }}" class="rounded-md bg-red-700 px-3 py-2 font-medium text-white hover:bg-red-600">{{ __('Go to dashboard') }}</a>
