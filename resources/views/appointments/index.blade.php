@@ -109,6 +109,8 @@
                                             @endphp
 
                                             <div class="flex flex-wrap items-center gap-2">
+                                                <a href="{{ route('appointments.calendar', $appointment) }}" class="rounded border border-gray-300 px-2 py-1 text-xs text-gray-700 hover:bg-gray-50">{{ __('Add to calendar') }}</a>
+
                                                 <form method="POST" action="{{ route('appointments.cancel', $appointment) }}">
                                                     @csrf
                                                     @method('PATCH')
