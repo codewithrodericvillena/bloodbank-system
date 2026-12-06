@@ -9,6 +9,8 @@ use App\Support\Booker;
 use App\Support\Eligibility;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 class AppointmentController extends Controller
@@ -58,6 +60,43 @@ class AppointmentController extends Controller
             'title' => $result->title,
             'date' => $result->drive_date->format('M j, Y'),
         ]));
+    }
+
+    /**
+     * Download one of the donor's own bookings as an .ics calendar event.
+     */
+    public function calendar(Request $request, Appointment $appointment): Response
+    {
+        $this->ownAppointment($request, $appointment);
+        abort_unless($appointment->isChangeable(), 404);
+
+        $drive = $appointment->drive;
+        $start = Carbon::parse($drive->drive_date->toDateString().' '.$drive->start_time);
+        $end = Carbon::parse($drive->drive_date->toDateString().' '.$drive->end_time);
+
+        // RFC 5545: text values escape \ ; , and newlines; lines end with CRLF.
+        $escape = fn (string $text) => str_replace(['\\', ';', ',', "\n"], ['\\\\', '\;', '\,', '\n'], $text);
+
+        $lines = [
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'PRODID:-//'.config('app.name').'//Appointments//EN',
+            'BEGIN:VEVENT',
+            "UID:appointment-{$appointment->id}@".parse_url(config('app.url'), PHP_URL_HOST),
+            'DTSTAMP:'.now()->utc()->format('Ymd\THis\Z'),
+            'DTSTART:'.$start->format('Ymd\THis'), // floating local time: same clock time in any calendar
+            'DTEND:'.$end->format('Ymd\THis'),
+            'SUMMARY:'.$escape($drive->title),
+            'LOCATION:'.$escape($drive->location),
+            'DESCRIPTION:'.$escape(__('Blood donation appointment. Eat well and drink water beforehand.')),
+            'END:VEVENT',
+            'END:VCALENDAR',
+        ];
+
+        return response(implode("\r\n", $lines)."\r\n", 200, [
+            'Content-Type' => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="blood-donation-'.$drive->drive_date->toDateString().'.ics"',
+        ]);
     }
 
     /**
