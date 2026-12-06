@@ -80,6 +80,12 @@
                     @endforelse
                 </div>
             </div>
+
+            <!-- Fact of the day -->
+            <div class="rounded-lg bg-red-50 p-5 text-sm text-red-900">
+                <p class="font-semibold">{{ __('Did you know?') }}</p>
+                <p class="mt-1">{{ \App\Support\Insights::dailyFact() }}</p>
+            </div>
         </div>
     </div>
 </x-app-layout>
