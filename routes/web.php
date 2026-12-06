@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\AppointmentController as AdminAppointmentController;
 use App\Http\Controllers\Admin\BloodDriveController;
 use App\Http\Controllers\Admin\BloodRequestController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\DonationHistoryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Middleware\LogAdminActivity;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -44,8 +46,9 @@ Route::middleware('auth')->group(function () {
     Route::patch('/appointments/{appointment}/reschedule', [AppointmentController::class, 'reschedule'])->name('appointments.reschedule');
 });
 
-Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'admin', LogAdminActivity::class])->prefix('admin')->name('admin.')->group(function () {
     Route::view('/', 'admin.dashboard')->name('dashboard');
+    Route::get('/activity-log', ActivityLogController::class)->name('activity-log');
     Route::get('/donors', [DonorController::class, 'index'])->name('donors.index');
     Route::get('/donors/{donor}', [DonorController::class, 'show'])->name('donors.show');
     Route::patch('/donors/{donor}/status', [DonorController::class, 'updateStatus'])->name('donors.status');

@@ -44,6 +44,10 @@
                             <span class="font-medium">{{ __('Messages') }}</span>
                             <span class="text-sm text-gray-500">{{ __(':count unread', ['count' => \App\Models\ContactMessage::whereNull('read_at')->count()]) }}</span>
                         </a>
+
+                        <a href="{{ route('admin.activity-log') }}" class="inline-flex items-center gap-2 rounded-md border border-gray-200 px-4 py-3 hover:bg-gray-50">
+                            <span class="font-medium">{{ __('Activity Log') }}</span>
+                        </a>
                     </div>
                 </div>
             </div>
