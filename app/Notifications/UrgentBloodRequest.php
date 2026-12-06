@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\BloodRequest;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 class UrgentBloodRequest extends Notification
@@ -10,13 +11,29 @@ class UrgentBloodRequest extends Notification
     public function __construct(public BloodRequest $bloodRequest) {}
 
     /**
-     * Where this notification goes. Email is added once mail is set up.
+     * Where this notification goes: the donor's message centre and their inbox.
      *
      * @return array<int, string>
      */
     public function via(object $notifiable): array
     {
-        return ['database'];
+        return ['database', 'mail'];
+    }
+
+    /**
+     * Same privacy rule as toArray(): no patient or hospital details in the email.
+     */
+    public function toMail(object $notifiable): MailMessage
+    {
+        return (new MailMessage)
+            ->subject(__(':urgency: :type blood needed', [
+                'urgency' => ucfirst($this->bloodRequest->urgency),
+                'type' => $this->bloodRequest->requested_blood_type,
+            ]))
+            ->greeting(__('Hello :name,', ['name' => $notifiable->name]))
+            ->line($this->toArray($notifiable)['message'])
+            ->action(__('Book a donation'), route('appointments.index'))
+            ->line(__('Thank you for being a donor.'));
     }
 
     /**
