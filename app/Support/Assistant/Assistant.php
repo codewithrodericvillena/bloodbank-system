@@ -33,7 +33,7 @@ final class Assistant
             'greeting' => self::greeting($donor),
             'lifestyle_diet' => self::lifestyle($message),
             'weight_age_limits' => self::weightAndAge($message),
-            default => null,
+            default => PersonalAnswers::for($intent, $message, $donor),
         } ?? self::fixedAnswer($intent);
 
         return self::withAction($reply + ['intent' => $intent]);
