@@ -11,6 +11,15 @@
                 <div class="p-6 text-gray-900">
                     <p>{{ __('Welcome, :name.', ['name' => Auth::user()->name]) }}</p>
 
+                    @php
+                        $insight = \App\Support\Insights::stock(\App\Models\BloodUnit::stockSummary());
+                        $insightStyle = ['critical' => 'bg-red-50 text-red-900', 'warning' => 'bg-amber-50 text-amber-900', 'good' => 'bg-green-50 text-green-900'][$insight['tone']];
+                    @endphp
+                    <div class="mt-4 rounded-md p-4 text-sm {{ $insightStyle }}">
+                        <p class="font-semibold">{{ $insight['headline'] }}</p>
+                        <p class="mt-1">{{ $insight['detail'] }}</p>
+                    </div>
+
                     <div class="mt-4 flex flex-wrap gap-4">
                         <a href="{{ route('admin.donors.index') }}" class="inline-flex items-center gap-2 rounded-md border border-gray-200 px-4 py-3 hover:bg-gray-50">
                             <span class="font-medium">{{ __('Donors') }}</span>
