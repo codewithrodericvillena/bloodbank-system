@@ -40,7 +40,10 @@
                                     <p class="mt-1 text-sm text-gray-600">{{ $donation->notes }}</p>
                                 @endif
                             </div>
-                            <p class="text-sm font-semibold text-gray-700">{{ number_format($donation->volume_ml) }} ml</p>
+                            <div class="text-sm sm:text-right">
+                                <p class="font-semibold text-gray-700">{{ number_format($donation->volume_ml) }} ml</p>
+                                <a href="{{ route('certificate', $donation) }}" class="text-indigo-700 underline">{{ __('Certificate') }}</a>
+                            </div>
                         </div>
                     @empty
                         <div class="py-10 text-center">

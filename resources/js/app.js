@@ -19,3 +19,10 @@ document.addEventListener('submit', (event) => {
 if (document.querySelector('canvas[data-chart]')) {
     import('./charts');
 }
+
+// A button with data-print opens the browser's print dialog (used by the donation certificate).
+document.addEventListener('click', (event) => {
+    if (event.target.closest('[data-print]')) {
+        window.print();
+    }
+});
