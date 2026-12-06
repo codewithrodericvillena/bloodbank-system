@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DonationCertificateController;
 use App\Http\Controllers\DonationHistoryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotificationController;
@@ -36,6 +37,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::get('/history', DonationHistoryController::class)->name('history');
+    Route::get('/history/{donation}/certificate', DonationCertificateController::class)->whereNumber('donation')->name('certificate');
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
