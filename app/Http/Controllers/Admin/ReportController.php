@@ -13,7 +13,22 @@ class ReportController extends Controller
 {
     public function index(): View
     {
-        return view('admin.reports');
+        $stock = collect(BloodUnit::stockSummary())->map(fn (array $info) => $info['units']);
+
+        // Last 12 months, oldest first, months with no donations count as 0.
+        $perMonth = Donation::query()
+            ->where('donation_date', '>=', now()->startOfMonth()->subMonths(11))
+            ->pluck('donation_date')
+            ->countBy(fn ($date) => $date->format('Y-m'));
+
+        $months = collect(range(11, 0))
+            ->map(fn (int $ago) => now()->startOfMonth()->subMonths($ago)->format('Y-m'))
+            ->mapWithKeys(fn (string $month) => [$month => $perMonth->get($month, 0)]);
+
+        return view('admin.reports', [
+            'stockChart' => ['type' => 'bar', 'label' => __('Units available'), 'labels' => $stock->keys(), 'values' => $stock->values()],
+            'donationChart' => ['type' => 'line', 'label' => __('Donations'), 'labels' => $months->keys(), 'values' => $months->values()],
+        ]);
     }
 
     /**
