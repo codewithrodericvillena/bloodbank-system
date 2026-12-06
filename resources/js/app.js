@@ -14,3 +14,8 @@ document.addEventListener('submit', (event) => {
         event.preventDefault();
     }
 });
+
+// Charts are only downloaded on pages that have a <canvas data-chart>.
+if (document.querySelector('canvas[data-chart]')) {
+    import('./charts');
+}
