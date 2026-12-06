@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\DonationController as AdminDonationController;
 use App\Http\Controllers\Admin\DonorController;
 use App\Http\Controllers\Admin\InventoryController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
@@ -48,6 +49,8 @@ Route::middleware('auth')->group(function () {
 
 Route::middleware(['auth', 'admin', LogAdminActivity::class])->prefix('admin')->name('admin.')->group(function () {
     Route::view('/', 'admin.dashboard')->name('dashboard');
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::post('/reports/{report}', [ReportController::class, 'export'])->whereIn('report', ['donors', 'inventory', 'donations'])->name('reports.export');
     Route::get('/activity-log', ActivityLogController::class)->name('activity-log');
     Route::get('/donors', [DonorController::class, 'index'])->name('donors.index');
     Route::get('/donors/{donor}', [DonorController::class, 'show'])->name('donors.show');
